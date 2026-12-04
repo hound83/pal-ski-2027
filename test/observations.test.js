@@ -134,6 +134,10 @@ test('daily history is bounded while an older last-valid observation stays avail
   }
   assert.equal(Object.keys(meribel(state).dailyMeasurements).length,8);
   assert.equal(meribel(state).dailyMeasurements['2026-12-04'],undefined);
+  const [,,publicHistory] = applyStoredReport([], state, '2026-12-12');
+  assert.equal(publicHistory.history.length, 7);
+  assert.equal(publicHistory.history[0].date, '2026-12-06');
+  assert.equal(publicHistory.history.at(-1).measurements[0].cm, 12);
   const later=mergeStoredReport(state,[],'2026-12-25');
   assert.deepEqual(meribel(later).dailyMeasurements,{});
   assert.equal(meribel(later).measurements[0].cm,12);

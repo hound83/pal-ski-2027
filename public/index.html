@@ -280,6 +280,39 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .overview-content p+p{margin-top:5px}
 .overview-content strong{font-weight:var(--weight-emphasis)}
 .overview-content p:empty{display:none}
+.bulletin-links .map-download{font-size:var(--text-support);font-weight:400}
+.connections{margin:12px 0 0;padding:0 12px;border:1px solid var(--rule);border-radius:4px;background:var(--snow)}
+.connections>summary{padding:10px 0;font-size:var(--text-base);font-weight:var(--weight-emphasis);cursor:pointer}
+.connections-body{padding-bottom:10px}
+.connections-body p{margin:4px 0 8px}
+.route{margin:0;border-top:1px solid var(--rule)}
+.route summary{cursor:pointer;padding:7px 0;font-size:var(--text-support)}
+.route summary span{color:var(--subtle);margin-left:7px}
+.route ul{margin:0 0 8px;padding-left:22px}
+.route li{margin:3px 0}
+.route .route-open{color:light-dark(#11623b,#a1e4b7)}
+.route .route-planned{color:light-dark(#845200,#ffcb75)}
+.route .route-closed,.route .route-off-season,.route .route-unknown{color:var(--subtle)}
+.forecast-toggle{margin-top:5px;font-size:var(--text-support);padding:4px 7px;min-height:36px}
+.forecast-toggle[aria-expanded=true]{outline:1px solid var(--ridge)}
+.forecast-daily{margin-top:10px;padding:10px 12px;background:var(--snow);border:1px solid var(--rule);border-radius:4px}
+.forecast-daily h4,.resort-history h3{margin:0 0 5px;font-size:var(--text-base);font-weight:var(--weight-emphasis)}
+.forecast-daily p,.resort-history p{margin:3px 0 7px}
+.daily-table{width:100%;border-collapse:collapse;font-size:var(--text-support);font-variant-numeric:tabular-nums}
+.daily-table th,.daily-table td{padding:4px 2px;text-align:right;border-bottom:1px solid var(--rule)}
+.daily-table th:first-child,.daily-table td:first-child{text-align:left}
+.daily-table th{font-weight:var(--weight-emphasis)}
+.daily-table tr:last-child td{border-bottom:0}
+.resort-history{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule);max-width:470px}
+.history-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0}
+.history-day{text-align:center;font-size:var(--text-support);font-variant-numeric:tabular-nums}
+.history-bars{height:74px;border-bottom:1px solid var(--rule);display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.history-bar{display:block;width:28%;max-width:16px;background:#63bce0}
+.history-bar.top{background:light-dark(#2461a7,#4d92e3)}
+.history-bar.zero{min-height:2px}
+.history-key{display:inline-block;width:11px;height:7px;margin:0 3px 1px 0;background:#63bce0}
+.history-key.top{background:light-dark(#2461a7,#4d92e3)}
+.history-values summary{cursor:pointer;margin:6px 0}
 @media(max-width:560px){
   :root{--text-heading:22px}
   .card{border-radius:0}
@@ -313,15 +346,25 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
       <div class="bulletin-bar">
         <p class="bulletin-label">Sneeuwbulletin</p>
         <nav class="bulletin-links" aria-label="Skigebied">
-          <a href="https://www.les3vallees.com/en/guide/the-world-s-largest-ski-area/ski-area-map" target="_blank" rel="noopener noreferrer" aria-label="Gebiedskaart (nieuw tabblad)">Gebiedskaart <span aria-hidden="true">↗</span></a>
+          <a href="https://m.itinemap.com/les-3-vallees" target="_blank" rel="noopener noreferrer" aria-label="Gebiedskaart (nieuw tabblad)">Gebiedskaart <span aria-hidden="true">↗</span></a>
+          <a class="map-download" href="https://www.les3vallees.com/media/download/plan-3-vallees-pdf.pdf">Download pistekaart (pdf)</a>
         </nav>
       </div>
       <div class="content">
         <div id="status" class="status" role="status"></div>
+        <details id="connections" class="connections">
+          <summary>Dalverbindingen</summary>
+          <div class="connections-body">
+            <p id="connections-status" class="small" role="status"></p>
+            <div id="connection-routes"></div>
+            <p class="small"><a href="https://www.les3vallees.com/en/live/lifts-and-trails-opening" target="_blank" rel="noopener noreferrer">Alle verbindingen en tijden bij Les 3 Vallées ↗</a></p>
+          </div>
+        </details>
         <div id="resorts"></div>
         <section class="forecast">
           <h3 id="forecastTitle">Verse sneeuw</h3>
           <div id="forecast" class="forecastgrid"></div>
+          <div id="forecast-daily" class="forecast-daily" hidden></div>
         </section>
         <div class="controls">
           <strong>Projectiedatum</strong>
@@ -374,6 +417,8 @@ const fmt=s=>new Date(s+'T12:00:00Z').toLocaleDateString('nl-NL',{day:'numeric',
 const start=day('2026-11-27'),end='2027-04-15',trip='2027-03-31',ret='2027-04-05';
 const isPreview=location.protocol==='file:',expandedResorts=new Set();
 let report=isPreview?'2026-12-04':iso(),data=null,previous=null,loading=false;
+let forecastDetail = null;
+let connectionsBusy = false;
 const anchors=['2026-11-15','2026-12-15','2027-01-15','2027-02-15','2027-03-15','2027-04-15'].map(day);
 function H(v,d){let t=day(d),i=anchors.indexOf(t);if(i>=0)return v[i];i=anchors.findIndex((a,j)=>j<5&&t>a&&t<anchors[j+1]);if(i<0)return null;if(v[i]==null||v[i+1]==null){const monthly=v[['11','12','01','02','03','04'].indexOf(d.slice(5,7))];return Number.isFinite(monthly)?monthly:null}return v[i]+(v[i+1]-v[i])*(t-anchors[i])/(anchors[i+1]-anchors[i])}
 function P(r,j,a,d,valid){let h=H(r.history[j],report),o=H(r.history[j],d);if(!valid||a==null||h==null||o==null||day(d)<day(report))return null;let f=r.f[j]+(1-r.f[j])*Math.max(0,Math.min(1,(day(report)-start)/Math.max(1,day(d)-start)));return Math.max(0,Math.round((o+f*(a-h))/5)*5)}
@@ -411,15 +456,151 @@ function pisteBadge(p){if(!goodPistes(p))return '<span class="piste-badge unknow
 function altitudeText(m,i,j){const r=R[i],known=Number.isFinite(m?.elevation)&&m.elevation>0&&m.elevation<6000;if(known){const summit=j?(m.comparable===true?r.mountain:m.station?.replace(/\s*\([^)]*\)\s*$/,'')):'';return m.elevation.toLocaleString('nl-NL')+' m'+(summit?' = '+summit:'')}if(m?.comparable===true)return r.heights[j].toLocaleString('nl-NL')+' m'+(j?' = '+r.mountain:'');return i===2?'ca. '+(Math.round(r.heights[j]/50)*50).toLocaleString('nl-NL')+' m':''}
 function measurementDetails(m){if(!m)return 'Geen meting beschikbaar';const place=m.station?escapeHtml(m.station)+(Number.isFinite(m.elevation)?' ('+m.elevation.toLocaleString('nl-NL')+' m)':'')+' · ':'';return `${Math.round(m.cm)} cm · ${place}${m.retained?'laatst bekend · ':''}${m.dateKind==='bulletin'?'bulletin ':''}${escapeHtml(dateText(m.date)+reportedTime(m))} · ${sourceLink(m)}`}
 function countsDetails(p){return goodPistes(p)?`${p.open} van ${p.total} open · ${p.retained||p.date!==report?'laatst bekend ':''}${escapeHtml(dateText(p.date)+reportedTime(p))} · ${sourceLink(p)}`:'Geen actuele opgave'}
+function dateOffset(date, offset) {
+  return new Date((day(date) + offset) * 864e5).toISOString().slice(0, 10);
+}
+function historyDetails(resort, i) {
+  const firstDay = dateOffset(report, -6);
+  const saved = Array.isArray(resort.history) ? resort.history : [];
+  const observations = Array.from({ length: 7 }, (_, index) => {
+    const date = dateOffset(firstDay, index);
+    const found = saved.find(entry => entry?.date === date);
+    const measurements = [0, 1].map(slot => {
+      const current = observation(resort, slot, i);
+      const older = found?.measurements?.[slot];
+      return goodMeasurement(older) && older.date === date ? older : current?.date === date ? current : null;
+    });
+    return { date, measurements };
+  });
+  const latest = [0, 1].map(slot => observations.findLast(entry => entry.measurements[slot])?.measurements[slot]);
+  // Compare each altitude with its most recent source and station. A source
+  // change or a missed day leaves an empty position instead of a false trend.
+  const days = observations.map(({ date, measurements }) => ({
+    date, depths: measurements.map((value, slot) => value === latest[slot] || sameStation(value, latest[slot]) ? value?.cm ?? null : null),
+  }));
+  const maximum = Math.max(50, Math.ceil(Math.max(...days.flatMap(entry => entry.depths)) / 50) * 50);
+  const formatDepth = amount => amount == null ? '—' : Math.round(amount) + ' cm';
+  const title = '<h3>Sneeuwhoogte afgelopen 7 dagen</h3>';
+  if (!days.some(entry => entry.depths.some(amount => amount != null))) {
+    return `<section class="resort-history">${title}<p>Nog geen metingen beschikbaar voor de afgelopen week.</p></section>`;
+  }
+  const chart = days.map(({ date, depths }) => {
+    const bars = depths.map((amount, slot) => amount == null
+      ? '<span class="history-bar" style="visibility:hidden"></span>'
+      : `<span class="history-bar ${slot ? 'top' : ''} ${amount === 0 ? 'zero' : ''}" style="height:${amount / maximum * 100}%" title="${slot ? 'Top' : 'Dal'}: ${formatDepth(amount)}"></span>`).join('');
+    return `<div class="history-day"><div class="history-bars">${bars}</div><time datetime="${date}">${Number(date.slice(8))}</time></div>`;
+  }).join('');
+  const rows = days.map(({ date, depths }) =>
+    `<tr><td>${fmt(date)}</td><td>${formatDepth(depths[0])}</td><td>${formatDepth(depths[1])}</td></tr>`).join('');
+  return `<section class="resort-history">${title}
+    <p>${fmt(firstDay)} t/m ${fmt(report)} · schaal 0–${maximum} cm</p>
+    <div class="history-chart" aria-hidden="true">${chart}</div>
+    <p><span class="history-key" aria-hidden="true"></span> Dal · <span class="history-key top" aria-hidden="true"></span> Top</p>
+    <p>Lege plek: geen meting van dezelfde bron en meetplek.</p>
+    <details class="history-values"><summary>Meetwaarden per dag</summary>
+      <table class="daily-table"><thead><tr><th scope="col">Dag</th><th scope="col">Dal</th><th scope="col">Top</th></tr></thead><tbody>${rows}</tbody></table>
+    </details>
+  </section>`;
+}
+
+function dailyForecast(resort) {
+  const values = resort?.forecast;
+  return Array.isArray(values) && values.length === 7 && values.every((value, i) =>
+    value?.date === dateOffset(report, i) && Number.isFinite(value.cm) && value.cm >= 0) ? values : null;
+}
+
+function showForecastDetail(resorts) {
+  const target = $('forecast-daily');
+  const index = R.findIndex(resort => resort.slug === forecastDetail);
+  target.hidden = index === -1;
+  R.forEach(resort => $('forecast-toggle-' + resort.slug).setAttribute('aria-expanded', String(forecastDetail === resort.slug)));
+  if (index === -1) { target.innerHTML = ''; return; }
+  const forecast = dailyForecast(resorts[index]);
+  const title = `<h4>${R[index].name} · verwachting per dag</h4>`;
+  if (!forecast) { target.innerHTML = title + '<p>Geen actuele dagverwachting beschikbaar.</p>'; return; }
+  const rows = forecast.map(({ date, cm, gustKmh }) =>
+    `<tr><td>${fmt(date)}</td><td>${cm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}</td><td>${Number.isFinite(gustKmh) && gustKmh >= 0 ? Math.round(gustKmh) : '—'}</td></tr>`).join('');
+  target.innerHTML = `${title}<p class="small">Open-Meteo · modelverwachting rond de top</p>
+    <table class="daily-table"><thead><tr><th scope="col">Dag</th><th scope="col">Sneeuw (cm)</th><th scope="col">Windstoten (km/u)</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+}
+
+function showForecast(resorts) {
+  $('forecast').innerHTML = R.map((resort, i) => {
+    const current = resorts[i] || {};
+    const snow = pastSnow(current, i);
+    const forecast = dailyForecast(current);
+    const total = forecast ? Math.round(forecast.reduce((sum, day) => sum + day.cm, 0)) + ' cm' : '—';
+    const snowDays = forecast ? forecast.filter(day => day.cm >= .5).map(day => fmt(day.date)).join(', ') || 'Geen sneeuw verwacht' : '';
+    return `<div>
+      <div class="snow-resort">${resort.name}</div>
+      <div class="snow-period"><span>Laatste 24 uur</span><strong title="${escapeHtml(snow.title)}">${snow.value}</strong>${snow.caption ? `<small>${snow.caption}</small>` : ''}</div>
+      <div class="snow-period"><span>Komende week</span><strong>${total}</strong><small class="snow-days">${snowDays}</small>
+        <button type="button" class="forecast-toggle" id="forecast-toggle-${resort.slug}" aria-controls="forecast-daily" aria-label="Verwachting per dag voor ${resort.name}">Per dag</button>
+      </div>
+    </div>`;
+  }).join('');
+  R.forEach(resort => {
+    $('forecast-toggle-' + resort.slug).onclick = () => {
+      forecastDetail = forecastDetail === resort.slug ? null : resort.slug;
+      showForecastDetail(resorts);
+    };
+  });
+  showForecastDetail(resorts);
+}
+
+const routeStatusLabels = new Map([
+  ['open', 'Open'], ['closed', 'Gesloten'], ['planned', 'Gepland'],
+  ['off-season', 'Gesloten buiten seizoen'], ['unknown', 'Onbekend'],
+]);
+
+async function loadConnections() {
+  if (connectionsBusy) return;
+  connectionsBusy = true;
+  const target = $('connection-routes');
+  const status = $('connections-status');
+  if (!target.innerHTML) status.textContent = 'Verbindingen ophalen…';
+  try {
+    const response = await fetch('/api/connections');
+    if (!response.ok) throw Error('Verbindingen niet bereikbaar');
+    const { routes, checkedAt } = await response.json();
+    const checked = new Date(checkedAt);
+    if (!Array.isArray(routes) || !routes.length || !Number.isFinite(checked.getTime())) throw Error('Geen verbindingsgegevens');
+    const keptOpen = new Set(Array.from(target.querySelectorAll('details[open]'), item => item.dataset.route));
+    const rank = route => route.to === 'Val Thorens' ? 0 : route.from === 'Val Thorens' ? 1 : 2;
+    const closingTime = routes.filter(route => route.to === 'Val Thorens').flatMap(route => route.links)
+      .filter(link => link.status === 'open' && link.kind === 'lift' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(link.closesAt))
+      .map(link => link.closesAt).sort().at(-1);
+    const lastLift = closingTime
+      ? `<p><strong>Laatste vermelde sluiting van een geopende lift richting Val Thorens · ${closingTime}</strong></p>`
+      : '<p>Geen sluitingstijd beschikbaar voor een geopende lift richting Val Thorens.</p>';
+    status.textContent = 'Gecontroleerd om ' + checked.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) + ' · Franse tijd · Les 3 Vallées';
+    target.innerHTML = lastLift + routes.sort((a, b) => rank(a) - rank(b)).map(route => {
+      const name = `${route.from} → ${route.to}`;
+      const open = route.links.filter(link => link.status === 'open').length;
+      const rows = route.links.map(link => {
+        const state = routeStatusLabels.has(link.status) ? link.status : 'unknown';
+        const time = link.closesAt && (state === 'open' || state === 'planned') ? ` · sluit ${escapeHtml(link.closesAt)}` : '';
+        return `<li>${escapeHtml(link.name)} · <span class="route-${state}">${routeStatusLabels.get(state)}</span>${time}</li>`;
+      }).join('');
+      return `<details class="route" data-route="${escapeHtml(name)}"${keptOpen.has(name) ? ' open' : ''}>
+        <summary>${escapeHtml(name)} <span>${open}/${route.links.length} open</span></summary><ul>${rows}</ul>
+      </details>`;
+    }).join('');
+  } catch {
+    target.innerHTML = '';
+    status.textContent = 'Geen actuele verbindingsstatus beschikbaar. Bekijk de officiële opgave hieronder.';
+  } finally { connectionsBusy = false; }
+}
 function resortDetails(x,i){const last=x.lastSnowfall,snow=x.snow24h,descent=x.descent,webcam=safeUrl(R[i].webcam);const descentText=goodDescent(descent)?`${descent.status==='open'?'Open':'Gesloten'}${descent.retained||descent.date!==report?' · laatst bekend '+escapeHtml(dateText(descent.date)):''} · ${sourceLink(descent)}`:'Onbekend';const snowfall=goodSnowfall(last)?`${escapeHtml(dateText(last.date))} · ${sourceLink(last)}${last.retained||last.reportDate!==report?' (opgave '+escapeHtml(dateText(last.reportDate))+')':''}`:'Geen datum beschikbaar';return `<dl><dt>Laatste sneeuwval</dt><dd>${snowfall}</dd><dt>Sneeuwhoogte dal</dt><dd>${measurementDetails(observation(x,0,i))}</dd><dt>Sneeuwhoogte top</dt><dd>${measurementDetails(observation(x,1,i))}</dd>${goodSnow24h(snow)&&snow.date===report&&!snow.retained?`<dt>Laatste 24 uur</dt><dd>${Math.round(snow.cm)} cm · ${sourceLink(snow)}</dd>`:''}${x.pistes?.scope||x.lifts?.scope?`<dt>Skigebied</dt><dd>${escapeHtml(x.pistes?.scope||x.lifts?.scope)}</dd>`:''}<dt>Pistes</dt><dd>${countsDetails(x.pistes)}</dd><dt>Liften</dt><dd>${countsDetails(x.lifts)}</dd><dt>Dalafdaling</dt><dd>${descentText}</dd>${webcam?`<dt>Webcams</dt><dd><a href="${escapeHtml(webcam)}" target="_blank" rel="noopener noreferrer">Bekijk de webcams</a></dd>`:''}</dl>`}
 
 function show(){const d=$('target').value||defaultDate(),s=data||(isPreview?normalizeReport(snapshot):emptyReport());let scale=300;
   R.forEach((r,i)=>{for(let j=0;j<2;j++){const m=observation(s.resorts[i],j,i),a=m?.cm;scale=Math.max(scale,a||0);for(let n=day(report);n<=day(end);n++){const dd=new Date(n*864e5).toISOString().slice(0,10);scale=Math.max(scale,H(r.history[j],dd)||0,P(r,j,a,dd,projectionValid(m,i))||0)}}});
   scale=Math.ceil(scale/50)*50;const showP=report<=ret,n=v=>Number.isFinite(v)?Math.round(v):'—',pct=v=>Math.max(0,Math.min(100,v/scale*100));
   $('subtitle').textContent=fmt(report)+' '+report.slice(0,4)+' · '+(report<=trip?'Nog '+(day(trip)-day(report))+' dagen tot vertrek':report<=ret?'Reisperiode':'Reis afgelopen');$('olabel').textContent=$('rlabel').textContent=fmt(d);$('scale').textContent='Schaal 0–'+scale+' cm';
-  $('resorts').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},prev=previous?.resorts?.[i],opened=expandedResorts.has(r.slug);return `<section class="resort"><div class="resort-title"><h2><button class="resort-toggle" id="toggle-${r.slug}" aria-expanded="${opened}" aria-controls="details-${r.slug}" title="Extra informatie over ${r.name}">${r.name}</button></h2>${pisteBadge(x.pistes)}</div><div class="pair">${[0,1].map(j=>{const m=observation(x,j,i),a=m?.cm??null,stale=m&&!currentMeasurement(m),h=H(r.history[j],report),o=showP?H(r.history[j],d):null,p=showP?P(r,j,a,d,projectionValid(m,i)):null;const delta=trendDelta(m,x,j,i,prev),tr=delta==null?'':delta>0?'↑':delta<0?'↓':'—',trendTitle=delta===0?'Gelijk aan gisteren':Math.abs(delta)+' cm '+(delta>0?'meer':'minder')+' dan gisteren';const altitude=altitudeText(m,i,j);return `<div class="${j?'top':''}"><div class="alt"><b>${j?'TOP':'DAL'}</b>${altitude?' · '+escapeHtml(altitude):''}</div><div class="numbers"><span><strong>${n(a)}${stale?'*':''}</strong>${tr?` <b class="${delta>0?'up':delta<0?'down':'neutral'}" title="${trendTitle}" aria-label="${trendTitle}">${tr}</b>`:''}</span><span class="historical-values">(<span class="h ${$('hist').checked?'':'muted'}">${n(h)}</span>${showP?` / <span class="o ${$('orange').checked?'':'muted'}">${n(o)}</span> / <span class="p ${$('red').checked?'':'muted'}">${n(p)}</span>`:''})</span></div><div class="bar" aria-label="Sneeuwhoogte ${n(a)} cm${stale?', laatst bekende meting':''}"><div class="fill" style="width:${pct(a||0)}%;opacity:${stale?.5:1}"></div>${[[h,'hist','yellow'],[o,'orange','orange'],[p,'red','red']].map(([v,k,c])=>v!=null&&$(k).checked?`<span class="mark ${c}" style="left:${pct(v)}%"></span>`:'').join('')}</div>${stale?`<small class="measurement-note">* ${m.dateKind==='bulletin'?'Laatste opgave':'Laatst gemeten'} ${escapeHtml(dateText(m.date))}</small>`:''}</div>`}).join('')}</div><div class="resort-extra" id="details-${r.slug}"${opened?'':' hidden'}>${resortDetails(x,i)}</div></section>`}).join('');
+  $('resorts').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},prev=previous?.resorts?.[i],opened=expandedResorts.has(r.slug);return `<section class="resort"><div class="resort-title"><h2><button class="resort-toggle" id="toggle-${r.slug}" aria-expanded="${opened}" aria-controls="details-${r.slug}" title="Extra informatie over ${r.name}">${r.name}</button></h2>${pisteBadge(x.pistes)}</div><div class="pair">${[0,1].map(j=>{const m=observation(x,j,i),a=m?.cm??null,stale=m&&!currentMeasurement(m),h=H(r.history[j],report),o=showP?H(r.history[j],d):null,p=showP?P(r,j,a,d,projectionValid(m,i)):null;const delta=trendDelta(m,x,j,i,prev),tr=delta==null?'':delta>0?'↑':delta<0?'↓':'—',trendTitle=delta===0?'Gelijk aan gisteren':Math.abs(delta)+' cm '+(delta>0?'meer':'minder')+' dan gisteren';const altitude=altitudeText(m,i,j);return `<div class="${j?'top':''}"><div class="alt"><b>${j?'TOP':'DAL'}</b>${altitude?' · '+escapeHtml(altitude):''}</div><div class="numbers"><span><strong>${n(a)}${stale?'*':''}</strong>${tr?` <b class="${delta>0?'up':delta<0?'down':'neutral'}" title="${trendTitle}" aria-label="${trendTitle}">${tr}</b>`:''}</span><span class="historical-values">(<span class="h ${$('hist').checked?'':'muted'}">${n(h)}</span>${showP?` / <span class="o ${$('orange').checked?'':'muted'}">${n(o)}</span> / <span class="p ${$('red').checked?'':'muted'}">${n(p)}</span>`:''})</span></div><div class="bar" aria-label="Sneeuwhoogte ${n(a)} cm${stale?', laatst bekende meting':''}"><div class="fill" style="width:${pct(a||0)}%;opacity:${stale?.5:1}"></div>${[[h,'hist','yellow'],[o,'orange','orange'],[p,'red','red']].map(([v,k,c])=>v!=null&&$(k).checked?`<span class="mark ${c}" style="left:${pct(v)}%"></span>`:'').join('')}</div>${stale?`<small class="measurement-note">* ${m.dateKind==='bulletin'?'Laatste opgave':'Laatst gemeten'} ${escapeHtml(dateText(m.date))}</small>`:''}</div>`}).join('')}</div><div class="resort-extra" id="details-${r.slug}"${opened?'':' hidden'}>${resortDetails(x,i)}${historyDetails(x,i)}</div></section>`}).join('');
   R.forEach(r=>{$('toggle-'+r.slug).onclick=()=>{const opened=!expandedResorts.has(r.slug);if(opened)expandedResorts.add(r.slug);else expandedResorts.delete(r.slug);$('toggle-'+r.slug).setAttribute('aria-expanded',String(opened));$('details-'+r.slug).hidden=!opened;}});
-  $('forecast').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},snow=pastSnow(x,i),f=x.forecast,ok=Array.isArray(f)&&f.length===7&&f[0]?.date===report&&f.every(value=>Number.isFinite(value.cm)&&value.cm>=0);const expected=ok?Math.round(f.reduce((total,value)=>total+value.cm,0))+' cm':'—',days=ok?(f.filter(value=>value.cm>=.5).map(value=>fmt(value.date)).join(', ')||'Geen sneeuw verwacht'):'';return `<div><div class="snow-resort">${r.name}</div><div class="snow-period"><span>Laatste 24 uur</span><strong title="${escapeHtml(snow.title)}">${snow.value}</strong>${snow.caption?`<small>${snow.caption}</small>`:''}</div><div class="snow-period"><span>Komende week</span><strong>${expected}</strong><small class="snow-days">${days}</small></div></div>`}).join('');
+  showForecast(s.resorts);
   const resortSources=R.map(r=>`<a href="https://www.les3vallees.com/en/live/weather/${r.slug}" target="_blank" rel="noopener">${r.name}</a>`);
   $('sources').innerHTML=[
     `Les 3 Vallées (${resortSources.join(' · ')})`,
@@ -432,12 +613,14 @@ function show(){const d=$('target').value||defaultDate(),s=data||(isPreview?norm
 previous=readSaved('snow-previous');data=isPreview?null:readSaved('snow-current');setup();show();
 async function refresh(){if(loading)return;loading=true;$('status').textContent='Sneeuwgegevens en pistes ophalen…';try{const res=await fetch('/api/report',{cache:'no-store'});if(!res.ok)throw Error('API niet beschikbaar');const raw=await res.json(),next=normalizeReport(raw);if(!next||!validDate(raw.date)||raw.date!==report)throw Error('Ongeldig of verlopen antwoord');if(data&&data.date!==next.date){previous=data;saveLocal('snow-previous',previous)}data=mergeLocal(next,data);saveLocal('snow-current',data);const retained=data.resorts.some(x=>x.measurements.some(m=>m&&(m.retained||m.date!==report)));$('status').textContent='Bijgewerkt · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(retained?' · * laatst bekende meting':'')+(data.persistence==='unavailable'?' · centrale opslag tijdelijk niet bereikbaar':'');}catch(e){if(data)data=normalizeReport(data,true);$('status').textContent=data?'Live bron niet bereikbaar · laatst opgeslagen gegevens met hun oorspronkelijke meetdatum.':'Live bron niet bereikbaar · nog geen metingen opgeslagen.';}finally{loading=false;show()}}
 $('resorts').addEventListener('click',event=>{
-  if(event.target.closest('a,button,input,select,textarea,summary,label'))return;
+  if(event.target.closest('a,button,input,select,textarea,summary,label,.resort-history'))return;
   event.target.closest('.resort')?.querySelector('.resort-toggle')?.click();
 });
 ['target','hist','orange','red'].forEach(id=>$(id).addEventListener('change',show));$('reset').onclick=()=>{$('target').value=defaultDate();show()};$('refresh').onclick=refresh;$('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Link gekopieerd'}}catch{prompt('Kopieer deze link',location.href)}};
 if(isPreview){$('status').textContent='Lokale demonstratie · 4 december 2026 · publiceer de Worker voor live gegevens.'}else refresh();
 setInterval(()=>{const now=iso();if(!isPreview&&now!==report){report=now;setup()}if(!isPreview)refresh()},30*60*1000);
+$('connections').addEventListener('toggle', () => { if ($('connections').open) loadConnections(); });
+setInterval(() => { if ($('connections').open) loadConnections(); }, 2 * 60 * 1000);
 </script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "dad22e4923274ec2b9f8192950dab283"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>
 

@@ -1,13 +1,15 @@
 import { RESORTS, collectResort, parisDate } from './sources.js';
 import { mergeStoredReport, seedStoredReport, applyStoredReport, selectMeasurement, validDate } from './observations.js';
 import { fetchMeteoFrance } from './meteo-france.js';
+import { collectConnections } from './connections.js';
 import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
 const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
-const CACHE_VERSION = 'meteo-france-fallback-v6';
+const CACHE_VERSION = 'daily-wind-and-history-v7';
 const METEO_CACHE_SECONDS = 3600;
 const PRODUCTION_ORIGIN = 'https://pal-ski-2027.hound83.workers.dev';
+const CONNECTIONS_CACHE_SECONDS = 120;
 
 // This binding is private to the Worker. No public route accepts observations.
 // SQLite-backed Durable Objects support this transactional key/value interface.
@@ -116,8 +118,19 @@ export async function buildReport(env, {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname !== '/api/report') return env.ASSETS.fetch(request);
+    if (!['/api/report', '/api/connections'].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+    if (url.pathname === '/api/connections') {
+      const key = new Request(url.origin + '/api/connections?schema=1');
+      let response = await caches.default.match(key);
+      if (!response) {
+        const current = await collectConnections();
+        if (!current) return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+        response = Response.json(current, { headers: { 'Cache-Control': `public, max-age=${CONNECTIONS_CACHE_SECONDS}` } });
+        ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
+      }
+      return request.method === 'HEAD' ? new Response(null, { status: response.status, headers: response.headers }) : response;
+    }
     const key = new Request(url.origin + '/api/report?schema=' + CACHE_VERSION + '&date=' + parisDate());
     let response = await caches.default.match(key);
     if (!response) {

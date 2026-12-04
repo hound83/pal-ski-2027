@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as miniflare from 'miniflare';
 import { RESORTS, parisDate } from '../src/sources.js';
+import { CONNECTIONS_SOURCE } from '../src/connections.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const initialObservations = JSON.parse(await readFile(new URL('../data/initial-observations.json', import.meta.url), 'utf8'));
@@ -35,7 +36,7 @@ function currentDatedHtml(text) {
 function runtimeOptions(persistPath, outboundService, withStorage = true) {
   const options = {
     name: 'pal-ski-persistence-test',
-    modules: [...['worker.js', 'sources.js', 'observations.js', 'meteo-france.js'].map(file => ({
+    modules: [...['worker.js', 'sources.js', 'observations.js', 'meteo-france.js', 'connections.js'].map(file => ({
       type: 'ESModule', path: join(root, 'src', file),
     })), {
       // Wrangler bundles JSON imports. Model the same default export in the
@@ -71,11 +72,23 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     upstreamRequests++;
     if (upstreamFailed) return new Response('Upstream temporarily unavailable', { status: 503 });
     const url = new URL(request.url);
+    if (url.href === CONNECTIONS_SOURCE) {
+      return new Response(`<span class="prl__state-action-name">3 Vallées links</span>
+        <div class="prl__state-table-item">
+          <button class="prl__state-table-action"><span class="prl__state-table-action-name"><span>Les Menuires</span><svg></svg><span>Val Thorens</span></span></button>
+          <div class="prl__state-table-sub-item">
+            <p><span class="prl__state-table-sub-label-name"><span>Via Example gondola - <strong>Sector</strong></span></span>
+              <span class="prl__state-table-sub-label-schedule">09:00 16:20</span></p>
+            <p><span class="tag tag--success">Opened</span></p>
+          </div>
+        </div>`, { headers: { 'Content-Type': 'text/html' } });
+    }
     if (url.hostname === 'api.open-meteo.com') {
       const start = Date.parse(`${parisDate()}T00:00:00Z`);
-      return Response.json({ daily_units: { snowfall_sum: 'cm' }, daily: {
+      return Response.json({ daily_units: { snowfall_sum: 'cm', wind_gusts_10m_max: 'km/h' }, daily: {
         time: Array.from({ length: 7 }, (_, index) => new Date(start + index * 86400000).toISOString().slice(0, 10)),
         snowfall_sum: [1, 2, 0, 0, 3, 0, 0],
+        wind_gusts_10m_max: [42, 0, null, 56, 22, 32, 63],
       } });
     }
     const fixture = fixtures.get(url.href);
@@ -98,6 +111,12 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     assert.ok(meribelOriginal.measurements.every(value => value.source === 'Lumiplan' && !value.retained));
     assert.deepEqual(meribelOriginal.measurements.map(value => value.elevation), [1800, 2700]);
     assert.equal(original.forecast.length, 7);
+    assert.deepEqual(original.forecast.slice(0, 3).map(day => day.gustKmh), [42, 0, null]);
+    assert.deepEqual(original.history.at(-1).measurements.map(value => value.cm), [70, 140]);
+    const connections = await runtime.dispatchFetch('https://ski.example/api/connections');
+    assert.equal(connections.status, 200);
+    assert.deepEqual((await connections.json()).routes[0].links[0],
+      { name: 'Example gondola', kind: 'lift', status: 'open', closesAt: '16:20' });
     assert.ok(first.resorts.some(resort => resort.fresh.some(Number.isFinite)));
     assert.deepEqual(first.resorts.map(resort => [resort.pistes.open,resort.pistes.total,resort.lifts.open,resort.lifts.total]),
       [[59,84,23,29],[0,86,0,31],[0,78,0,42],[19,107,4,57]]);

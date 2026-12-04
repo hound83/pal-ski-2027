@@ -160,11 +160,15 @@ export function applyStoredReport(live, saved, today) {
       equivalent(measurements[i], current.measurements?.[i]) && Number.isFinite(current.fresh?.[i]) ? current.fresh[i] : null);
     const dates = measurements.filter(Boolean).map(m => m.date);
     const yesterday = new Date(Date.parse(today + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+    const firstHistoryDay = new Date(Date.parse(today + 'T12:00:00Z') - 6 * 86400000).toISOString().slice(0, 10);
     return {
       ...current,
       slug: record.slug,
       measurements,
       previousMeasurements: record.dailyMeasurements[yesterday] || [null, null],
+      history: Object.entries(record.dailyMeasurements)
+        .filter(([date]) => date >= firstHistoryDay)
+        .map(([date, measurements]) => ({ date, measurements })),
       depth: measurements.map(m => m?.cm ?? null),
       date: dates.length && dates.every(date => date === dates[0]) ? dates[0] : null,
       fresh,

@@ -403,10 +403,15 @@ function forecastFrom(payload, now) {
   if (payload?.daily_units?.snowfall_sum !== 'cm' || !Array.isArray(daily?.time) || !Array.isArray(daily?.snowfall_sum)
       || daily.time.length !== 7 || daily.snowfall_sum.length !== 7) return null;
   const firstMs = Date.parse(`${parisDate(now)}T00:00:00Z`);
+  const gusts = payload.daily_units.wind_gusts_10m_max === 'km/h' &&
+    Array.isArray(daily.wind_gusts_10m_max) && daily.wind_gusts_10m_max.length === daily.time.length
+    ? daily.wind_gusts_10m_max : [];
   const forecast = daily.time.map((date, index) => {
     const expected = new Date(firstMs + index * 86400000).toISOString().slice(0, 10);
     const cm = daily.snowfall_sum[index];
-    return date === expected && typeof cm === 'number' && Number.isFinite(cm) && cm >= 0 && cm <= 500 ? { date, cm } : null;
+    const gustKmh = gusts[index];
+    if (date !== expected || !Number.isFinite(cm) || cm < 0 || cm > 500) return null;
+    return { date, cm, gustKmh: Number.isFinite(gustKmh) && gustKmh >= 0 && gustKmh <= 400 ? gustKmh : null };
   });
   return forecast.every(Boolean) ? forecast : null;
 }
@@ -414,7 +419,7 @@ function forecastFrom(payload, now) {
 export async function collectResort(resort, { fetchFn = fetch, now = new Date() } = {}) {
   const forecastQuery = new URLSearchParams({
     latitude: resort.lat, longitude: resort.lon, elevation: resort.heights[1],
-    daily: 'snowfall_sum', timezone: 'Europe/Paris', forecast_days: '7',
+    daily: 'snowfall_sum,wind_gusts_10m_max', wind_speed_unit: 'kmh', timezone: 'Europe/Paris', forecast_days: '7',
   });
   const responses = await Promise.allSettled([
     fetchPayload(fetchFn, resort.primaryUrl, 'html'),
