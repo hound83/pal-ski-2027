@@ -2,7 +2,7 @@ import { RESORTS, collectResort, parisDate } from './sources.js';
 import { mergeStoredReport, applyStoredReport, validDate } from './observations.js';
 
 const STORAGE_KEY = 'last-valid-v1';
-const CACHE_VERSION = 'sources-and-persistence-v2';
+const CACHE_VERSION = 'sources-and-persistence-v3';
 
 // This binding is private to the Worker. No public route accepts observations.
 // SQLite-backed Durable Objects support this transactional key/value interface.

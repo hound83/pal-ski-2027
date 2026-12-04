@@ -284,6 +284,18 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
   const backup = responses[1].status === 'fulfilled' ? parseBackup(responses[1].value, resort, now) : emptyResult(resort);
   const result = emptyResult(resort);
   result.measurements = [0, 1].map(slot => bestDated(official.measurements[slot], backup.measurements[slot]));
+  // Compact diagnostics distinguish an unavailable source from changed markup.
+  // These are API metadata only; the normal dashboard stays uncluttered.
+  result.sourceStatus = Object.fromEntries(['official', 'backup', 'forecast'].map((name, i) => {
+    const response = responses[i];
+    if (response.status === 'rejected') return [name, { status: 'unavailable', reason: String(response.reason?.message || 'Fetch failed').slice(0, 120) }];
+    if (i !== 1) return [name, { status: 'received' }];
+    return [name, { status: backup.measurements.some(Boolean) || backup.pistes ? 'parsed' : 'unrecognized',
+      characters: response.value.length,
+      heading: cleanHtml(response.value.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '').slice(0, 100),
+      report: cleanHtml(response.value.match(/<th\b[^>]*>\s*Laatste update\s*<\/th>\s*<td\b[^>]*>([\s\S]*?)<\/td>/i)?.[1] || '').slice(0, 80)
+    }];
+  }));
   result.fresh = [0, 1].map(slot => result.measurements[slot]?.priority === 0 && result.measurements[slot].date === parisDate(now) ? official.fresh[slot] : null);
   result.pistes = backup.pistes;
   result.lifts = backup.lifts;
