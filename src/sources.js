@@ -272,6 +272,69 @@ function divSections(html, className) {
   return sections;
 }
 
+function spanTexts(html, className) {
+  return [...html.matchAll(/(<span\b[^>]*>)([\s\S]*?)<\/span>/gi)]
+    .filter(match => (htmlAttribute(match[1], 'class')?.split(/\s+/) ?? []).includes(className))
+    .map(match => cleanHtml(match[2]));
+}
+
+const MERIBEL_SNOW_STATIONS = [
+  { heading: 'meribel-alpina - station - 1450 m', slot: 0, station: 'Méribel Centre', elevation: 1450, comparable: true },
+  { heading: 'meribel-alpina - altitude - 2952 m', slot: 1, station: 'Mont Vallon', elevation: 2952, comparable: true },
+  { heading: 'meribel-mottaret - mottaret centre - 1800 m', slot: 0, station: 'Méribel-Mottaret Centre', elevation: 1800, comparable: false },
+  { heading: 'meribel-mottaret - saulire - 2700 m', slot: 1, station: 'Saulire (Mottaret)', elevation: 2700, comparable: false },
+];
+
+function readMeribelSnow(document, resort, date, now, result) {
+  const weather = divSections(document, 'bloc_meteo');
+  if (weather.length !== 1) return;
+  const candidates = new Map();
+  for (const card of divSections(weather[0], 'meteo_card')) {
+    const titles = divSections(card, 'bloc_title');
+    const heading = titles.length === 1 ? normalized(titles[0]) : '';
+    const station = MERIBEL_SNOW_STATIONS.find(candidate => candidate.heading === heading);
+    if (!station) continue;
+    // Repeated or conflicting station cards must not silently overwrite a reading.
+    if (candidates.has(heading)) { candidates.set(heading, null); continue; }
+    const fields = divSections(card, 'meteo_matin');
+    const depthFields = fields.filter(field => /<img\b[^>]*\bsrc=["']image\/meteo\/image_neige\.svg["']/i.test(field));
+    const depthTexts = depthFields.length === 1 ? spanTexts(depthFields[0], 'text') : [];
+    const cm = depthTexts.length === 1 ? depthValue(depthTexts[0]) : null;
+    if (cm === null) { candidates.set(heading, null); continue; }
+    const quality = spanTexts(depthFields[0], 'subtext').join(' ');
+    const eventFields = fields.filter(field => /<img\b[^>]*\bsrc=["']image\/meteo\/calendrier_neige\.svg["']/i.test(field));
+    const eventTexts = eventFields.length === 1 ? spanTexts(eventFields[0], 'text_italic') : [];
+    const lastDate = eventTexts.length === 1 ? dmyDate(eventTexts[0], date) : null;
+    candidates.set(heading, { ...station, cm, quality, lastDate });
+  }
+  for (const comparable of [true, false]) {
+    const group = MERIBEL_SNOW_STATIONS.filter(station => station.comparable === comparable)
+      .map(station => candidates.get(station.heading));
+    const hasSnow = group.some(station => station?.cm > 0);
+    for (const station of group) {
+      const unknownQuality = !station?.quality || /^(?:undefined|unknown|not defined|non d[eé]finie?|-)$/i.test(station.quality);
+      if (station?.cm === 0 && unknownQuality && !hasSnow) candidates.set(station.heading, null);
+    }
+  }
+  const selected = [0, 1].map(slot => MERIBEL_SNOW_STATIONS
+    .filter(station => station.slot === slot)
+    .map(station => candidates.get(station.heading))
+    .find(Boolean) ?? null);
+  result.measurements = selected.map(station => station ? {
+    cm: station.cm, date, reportedAt: null, fetchedAt: now.toISOString(),
+    source: 'Lumiplan', sourceUrl: resort.operationsUrl,
+    station: station.station, elevation: station.elevation, comparable: station.comparable,
+    priority: 0.5, dateKind: 'bulletin', retained: false,
+  } : null);
+  const lastDate = selected.map(station => station?.lastDate).filter(Boolean).sort().at(-1);
+  if (lastDate) result.lastSnowfall = {
+    date: lastDate, reportDate: date, source: 'Lumiplan', sourceUrl: resort.operationsUrl,
+    priority: 0.5, dateKind: 'bulletin', retained: false,
+  };
+  // intro_maj dates this bulletin, not its individual snow measurements. The
+  // calendar icon is a last-event amount/date, so it never supplies 24h snowfall.
+}
+
 export function parseLumiplan(html, resort, now = new Date()) {
   const result = emptyResult(resort);
   const document = sourceHtml(html);
@@ -283,6 +346,7 @@ export function parseLumiplan(html, resort, now = new Date()) {
   const date = stamp && dmyDate(stamp[1], parisDate(now));
   const reportedAt = date && parisTimestamp(date, stamp[2]);
   if (!date || !reportedAt || Date.parse(reportedAt) > now.getTime()) return result;
+  if (resort.slug === 'meribel') readMeribelSnow(document, resort, date, now, result);
   const inventory = divSections(document, 'bloc_pistes_remontees');
   if (inventory.length !== 1) return result;
   const records = { pistes: new Map(), lifts: new Map() };
@@ -360,14 +424,17 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
   const official = responses[0].status === 'fulfilled' ? parseOfficial(responses[0].value, resort, now) : emptyResult(resort);
   const operations = responses[1].status === 'fulfilled' ? parseLumiplan(responses[1].value, resort, now) : emptyResult(resort);
   const result = emptyResult(resort);
-  result.measurements = official.measurements;
+  result.measurements = official.measurements.map((measurement, slot) => {
+    const area = operations.measurements[slot];
+    return !measurement || (area && area.date > measurement.date) ? area : measurement;
+  });
   // Compact diagnostics distinguish an unavailable source from changed markup.
   // These are API metadata only; the normal dashboard stays uncluttered.
   result.sourceStatus = Object.fromEntries(['official', 'operations', 'forecast'].map((name, i) => {
     const response = responses[i];
     if (response.status === 'rejected') return [name, { status: 'unavailable', reason: String(response.reason?.message || 'Fetch failed').slice(0, 120) }];
     if (i !== 1) return [name, { status: 'received' }];
-    return [name, { status: operations.pistes || operations.lifts ? 'parsed' : 'unrecognized',
+    return [name, { status: operations.pistes || operations.lifts || operations.measurements.some(Boolean) ? 'parsed' : 'unrecognized',
       characters: response.value.length,
       heading: cleanHtml(response.value.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '').slice(0, 100),
       report: cleanHtml(response.value.match(/<span\b[^>]*class=["'][^"']*\bintro_maj\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || '').slice(0, 80)
@@ -380,7 +447,7 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
   result.pistes = operations.pistes;
   result.lifts = operations.lifts;
   result.snow24h = official.snow24h;
-  result.lastSnowfall = official.lastSnowfall;
+  result.lastSnowfall = official.lastSnowfall ?? operations.lastSnowfall;
   result.forecast = responses[2].status === 'fulfilled' ? forecastFrom(responses[2].value, now) : null;
   return result;
 }

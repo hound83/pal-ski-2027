@@ -93,6 +93,10 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     assert.deepEqual(original.depth, [70, 140]);
     assert.equal(original.measurements[0].retained, false);
     assert.equal(original.measurements[0].source, 'Les 3 Vallées');
+    const meribelOriginal = first.resorts.find(resort => resort.slug === 'meribel');
+    assert.deepEqual(meribelOriginal.depth, [49, 145]);
+    assert.ok(meribelOriginal.measurements.every(value => value.source === 'Lumiplan' && !value.retained));
+    assert.deepEqual(meribelOriginal.measurements.map(value => value.elevation), [1800, 2700]);
     assert.equal(original.forecast.length, 7);
     assert.ok(first.resorts.some(resort => resort.fresh.some(Number.isFinite)));
     assert.deepEqual(first.resorts.map(resort => [resort.pistes.open,resort.pistes.total,resort.lifts.open,resort.lifts.total]),
@@ -149,6 +153,10 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     assert.ok(upstreamRequests > requestsBeforeFailure, 'the second report attempted source requests instead of reading an old response cache');
     assert.equal(failed.persistence, 'durable');
     const retained = failed.resorts.find(resort => resort.slug === 'val-thorens');
+    const meribelRetained = failed.resorts.find(resort => resort.slug === 'meribel');
+    assert.deepEqual(meribelRetained.depth, meribelOriginal.depth);
+    assert.ok(meribelRetained.measurements.every(value => value.source === 'Lumiplan' && value.retained && value.dateKind === 'bulletin'));
+    assert.deepEqual(meribelRetained.measurements.map(value => value.date), meribelOriginal.measurements.map(value => value.date));
     assert.deepEqual(retained.depth, [70, 140]);
     assert.deepEqual(retained.measurements.map(value => value.date), original.measurements.map(value => value.date));
     assert.deepEqual(retained.measurements.map(value => value.sourceUrl), original.measurements.map(value => value.sourceUrl));

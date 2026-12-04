@@ -4,7 +4,7 @@ import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
 const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
-const CACHE_VERSION = 'sources-and-persistence-v4';
+const CACHE_VERSION = 'meribel-area-fallback-v5';
 
 // This binding is private to the Worker. No public route accepts observations.
 // SQLite-backed Durable Objects support this transactional key/value interface.

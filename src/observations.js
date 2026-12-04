@@ -8,15 +8,15 @@ export function validDate(value, today) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value <= today;
 }
 
-function provenance(value, operationsSlug = null) {
+function provenance(value, resortSlug = null) {
   if (!value || typeof value.source !== 'string' || typeof value.sourceUrl !== 'string') return false;
   try {
     const url = new URL(value.sourceUrl);
     if (url.protocol !== 'https:') return false;
     if (['www.les3vallees.com', 'www.sneeuwhoogte.nl'].includes(url.hostname)) return true;
-    return value.source === 'Lumiplan' && SLUGS.includes(operationsSlug)
+    return value.source === 'Lumiplan' && SLUGS.includes(resortSlug)
       && url.hostname === 'bulletinv3.lumiplan.pro' && url.pathname === '/bulletin.php'
-      && url.searchParams.get('station') === operationsSlug;
+      && url.searchParams.get('station') === resortSlug;
   } catch { return false; }
 }
 
@@ -26,8 +26,8 @@ function clean(value) {
   return observation;
 }
 
-function validMeasurement(value, today) {
-  return provenance(value) && validDate(value.date, today) &&
+function validMeasurement(value, today, slug) {
+  return provenance(value, slug) && validDate(value.date, today) &&
     Number.isFinite(value.cm) && value.cm >= 0 && value.cm <= 2000;
 }
 
@@ -37,8 +37,8 @@ function validCounts(value, today, unit, slug) {
     value.total > 0 && value.total <= 2000 && value.open >= 0 && value.open <= value.total;
 }
 
-function validSnowfall(value, today) {
-  return provenance(value) && validDate(value.reportDate, today) &&
+function validSnowfall(value, today, slug) {
+  return provenance(value, slug) && validDate(value.reportDate, today) &&
     validDate(value.date, value.reportDate);
 }
 
@@ -46,11 +46,11 @@ const validPistes = (value, today, slug) => validCounts(value, today, 'pistes', 
 const validLifts = (value, today, slug) => validCounts(value, today, 'liften', slug);
 const validDescent = (value, today) => provenance(value) && validDate(value.date, today) && ['open', 'closed'].includes(value.status);
 
-function dailyHistory(previous, current, today, preserveExisting) {
+function dailyHistory(previous, current, today, slug, preserveExisting) {
   const firstDay = new Date(Date.parse(today + 'T12:00:00Z') - 7 * 86400000).toISOString().slice(0, 10);
   const days = {};
   const add = (value, slot) => {
-    if (!validMeasurement(value, today) || value.date < firstDay) return;
+    if (!validMeasurement(value, today, slug) || value.date < firstDay) return;
     const pair = days[value.date] ??= [null, null];
     pair[slot] = select(pair[slot], clean(value), 'date', preserveExisting);
   };
@@ -107,7 +107,7 @@ export function mergeStoredReport(previous, live, today, preserveExisting = fals
       return {
         slug,
         measurements: [0, 1].map(i => pick(old?.measurements?.[i], current?.measurements?.[i], validMeasurement)),
-        dailyMeasurements: dailyHistory(old, current, today, preserveExisting),
+        dailyMeasurements: dailyHistory(old, current, today, slug, preserveExisting),
         pistes: pick(old?.pistes, current?.pistes, validPistes),
         lifts: pick(old?.lifts, current?.lifts, validLifts),
         descent: pick(old?.descent, current?.descent, validDescent),

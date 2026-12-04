@@ -223,6 +223,107 @@ test('Lumiplan operations require the exact bulletin host and matching resort an
     const invalid = report([null,null],{pistes:{...live[0].pistes,sourceUrl:badUrl}});
     assert.equal(meribel(mergeStoredReport(null,invalid,today)).pistes,null);
   }
-  const invalidSnow = report([measurement({source:'Lumiplan',sourceUrl}),null]);
+  const invalidSnow = report([measurement({source:'Lumiplan',sourceUrl:sourceUrl.replace('station=meribel','station=courchevel')}),null]);
   assert.equal(meribel(mergeStoredReport(null,invalidSnow,today)).measurements[0],null);
+});
+
+const nearbyMeasurement = (overrides = {}) => measurement({
+  cm:49,source:'Lumiplan',
+  sourceUrl:'https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=meribel',
+  station:'Méribel-Mottaret Centre',elevation:1800,comparable:false,priority:0.5,
+  dateKind:'bulletin',reportedAt:null,fetchedAt:'2026-12-04T14:00:00.000Z',...overrides
+});
+const nearbyReport = (overrides = {}) => report([
+  nearbyMeasurement(),nearbyMeasurement({cm:145,station:'Saulire (Mottaret)',elevation:2700})
+],{
+  pistes:null,forecast:null,
+  lastSnowfall:{date:'2026-11-26',reportDate:today,source:'Lumiplan',sourceUrl:nearbyMeasurement().sourceUrl,
+    priority:0.5,dateKind:'bulletin',retained:false},
+  ...overrides
+});
+
+test('same-day nearby Lumiplan snow replaces the generic baseline and keeps its station and bulletin metadata', () => {
+  const initial = seedStoredReport(null,initialObservations,today);
+  const live = nearbyReport();
+  const saved = mergeStoredReport(initial,live,today);
+  const [,,result] = applyStoredReport(live,saved,today);
+  assert.deepEqual(result.depth,[49,145]);
+  assert.deepEqual(result.measurements.map(value => value.station),['Méribel-Mottaret Centre','Saulire (Mottaret)']);
+  assert.deepEqual(result.measurements.map(value => value.elevation),[1800,2700]);
+  for (const value of result.measurements) {
+    assert.equal(value.source,'Lumiplan');
+    assert.equal(value.comparable,false);
+    assert.equal(value.priority,0.5);
+    assert.equal(value.dateKind,'bulletin');
+    assert.equal(value.date,today);
+    assert.equal(value.reportedAt,null);
+    assert.equal(value.retained,false);
+  }
+  assert.equal(result.lastSnowfall.source,'Lumiplan');
+  assert.equal(result.lastSnowfall.dateKind,'bulletin');
+  assert.equal(result.lastSnowfall.reportDate,today);
+  assert.equal(result.lastSnowfall.retained,false);
+  assert.deepEqual(meribel(saved).dailyMeasurements[today],meribel(saved).measurements);
+  assert.deepEqual(result.fresh,[null,null]);
+  assert.equal(result.snow24h,null);
+});
+
+test('nearby bulletin snow and its last-snowfall date survive outages without fresh or 24h snow', () => {
+  const saved = mergeStoredReport(null,nearbyReport(),today);
+  const [,,result] = applyStoredReport([],saved,'2026-12-05');
+  assert.deepEqual(result.depth,[49,145]);
+  result.measurements.forEach((value,i) => {
+    assert.equal(value.retained,true);
+    const {retained,...original} = value;
+    assert.deepEqual(original,meribel(saved).measurements[i]);
+  });
+  assert.deepEqual(result.previousMeasurements,meribel(saved).measurements);
+  assert.equal(result.lastSnowfall.date,'2026-11-26');
+  assert.equal(result.lastSnowfall.reportDate,today);
+  assert.equal(result.lastSnowfall.dateKind,'bulletin');
+  assert.equal(result.lastSnowfall.source,'Lumiplan');
+  assert.equal(result.lastSnowfall.retained,true);
+  assert.deepEqual(result.fresh,[null,null]);
+  assert.equal(result.snow24h,null);
+  assert.equal(result.forecast,null);
+  assert.equal('fresh' in meribel(saved),false);
+  assert.equal('snow24h' in meribel(saved),false);
+});
+
+test('exact official stations win same-day nearby snow while observation dates still determine freshness', () => {
+  const nearby = mergeStoredReport(null,nearbyReport(),today);
+  const exact = report([official({cm:32}),official({cm:140,station:'Mont Vallon',elevation:2952})],{
+    lastSnowfall:{date:'2026-11-30',reportDate:today,source:'Les 3 Vallées',sourceUrl:official().sourceUrl,priority:0}
+  });
+  const recovered = mergeStoredReport(nearby,exact,today);
+  const stillExact = mergeStoredReport(recovered,nearbyReport(),today);
+  assert.deepEqual(meribel(stillExact).measurements.map(value => value.cm),[32,140]);
+  assert.ok(meribel(stillExact).measurements.every(value => value.source === 'Les 3 Vallées'));
+  assert.equal(meribel(stillExact).lastSnowfall.date,'2026-11-30');
+  assert.equal(meribel(stillExact).lastSnowfall.source,'Les 3 Vallées');
+  const newer = mergeStoredReport(nearby,report([
+    measurement({cm:50,date:'2026-12-05'}),measurement({cm:160,date:'2026-12-05'})
+  ],{lastSnowfall:{...report()[0].lastSnowfall,date:'2026-12-05',reportDate:'2026-12-05'}}),'2026-12-05');
+  const noRollback = mergeStoredReport(newer,nearbyReport(),'2026-12-05');
+  assert.deepEqual(meribel(noRollback).measurements,meribel(newer).measurements);
+  assert.deepEqual(meribel(noRollback).lastSnowfall,meribel(newer).lastSnowfall);
+});
+
+test('nearby snow provenance is bound to the exact resort bulletin, including saved daily history', () => {
+  const sourceUrl = nearbyMeasurement().sourceUrl;
+  for (const badUrl of [sourceUrl.replace('station=meribel','station=courchevel'),
+    sourceUrl.replace('https:','http:'),sourceUrl.replace('.pro/','.pro.example/'),
+    sourceUrl.replace('/bulletin.php','/other.php')]) {
+    const invalid = report([nearbyMeasurement({sourceUrl:badUrl}),null],{
+      lastSnowfall:{...nearbyReport()[0].lastSnowfall,sourceUrl:badUrl}
+    });
+    const rejected = meribel(mergeStoredReport(null,invalid,today));
+    assert.deepEqual(rejected.measurements,[null,null]);
+    assert.equal(rejected.lastSnowfall,null);
+    assert.deepEqual(rejected.dailyMeasurements,{});
+    const saved = {schemaVersion:1,resorts:[{slug:'meribel',
+      dailyMeasurements:{'2026-12-03':[nearbyMeasurement({date:'2026-12-03',sourceUrl:badUrl}),null]}}]};
+    const [,,result] = applyStoredReport([],saved,today);
+    assert.deepEqual(result.previousMeasurements,[null,null]);
+  }
 });

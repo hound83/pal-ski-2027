@@ -143,17 +143,18 @@ test('explicit 24h amounts override inferred zeros and stale reports cannot supp
   assert.equal(parseOfficial(explicit, RESORTS[0], NOW).snow24h, null, 'different station totals stay distinct');
 });
 
-test('live collector leaves missing Méribel depths for durable fallback and obtains real open operations', async () => {
+test('live collector uses same-area Méribel snow reserves and obtains real open operations', async () => {
   const resort = RESORTS[2];
   const result = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(resort.slug)) });
-  assert.deepEqual(values(result), [null, null]);
+  assert.deepEqual(values(result), [49, 145]);
   assert.equal(result.pistes.open, 0);
   assert.deepEqual([result.lifts.open, result.lifts.total], [0, 42]);
   assert.equal(result.pistes.total, 78);
   assert.equal(result.pistes.scope, 'Méribel (Alpina + Mottaret)');
   assert.equal(result.snow24h, null);
   assert.deepEqual(result.fresh, [null, null]);
-  assert.equal(result.lastSnowfall, null);
+  assert.equal(result.lastSnowfall.date, '2026-11-26');
+  assert.equal(result.lastSnowfall.source, 'Lumiplan');
   assert.equal(result.sourceStatus.backup.status, 'disabled');
   assert.equal(result.forecast.length, 7);
 });
@@ -287,7 +288,7 @@ test('real Lumiplan inventories count only opened alpine pistes and lifts, with 
     }
     assert.equal(report.pistes.unit, 'pistes');
     assert.equal(report.lifts.unit, 'liften');
-    assert.deepEqual(report.measurements, [null, null], 'operations never substitute another station snow depth');
+    assert.deepEqual(values(report), index === 2 ? [49, 145] : [null, null], 'snow reserve is limited to the requested Méribel ski area');
     assert.equal(report.descent, null, 'open pistes do not imply an open valley descent');
   }
 });
@@ -319,4 +320,90 @@ test('Lumiplan rejects wrong resorts, missing dates, future timestamps and unkno
   assert.equal(parseLumiplan(operations().replace('14:42', '23:59'), RESORTS[0], NOW).pistes, null);
   const unknownState = operations().replace('lp_runway_trail_opened.svg', 'lp_runway_trail_unrecognized.svg');
   assert.equal(parseLumiplan(unknownState, RESORTS[0], NOW).lifts, null);
+});
+
+test('real Méribel snow reserve preserves actual stations and bulletin-date provenance without invented 24h snow', () => {
+  const resort = RESORTS[2];
+  const report = parseLumiplan(operations('meribel'), resort, NOW);
+  assert.deepEqual(report.measurements, [
+    { cm: 49, station: 'Méribel-Mottaret Centre', elevation: 1800 },
+    { cm: 145, station: 'Saulire (Mottaret)', elevation: 2700 },
+  ].map(station => ({
+    ...station, date: '2026-12-04', reportedAt: null, fetchedAt: NOW.toISOString(),
+    source: 'Lumiplan', sourceUrl: resort.operationsUrl, comparable: false,
+    priority: 0.5, dateKind: 'bulletin', retained: false,
+  })));
+  assert.deepEqual(report.lastSnowfall, {
+    date: '2026-11-26', reportDate: '2026-12-04', source: 'Lumiplan',
+    sourceUrl: resort.operationsUrl, priority: 0.5, dateKind: 'bulletin', retained: false,
+  });
+  assert.deepEqual(report.fresh, [null, null]);
+  assert.equal(report.snow24h, null, 'the bulletin date and old last-event date cannot establish a rolling 24h total');
+});
+
+test('Méribel bulletin prefers valid exact Alpina stations and fills missing slots individually', () => {
+  const resort = RESORTS[2];
+  const replaceAlpina = depths => {
+    let index = 0;
+    return operations('meribel').replace(/<span class="text">0 cm<\/span>/g,
+      () => `<span class="text">${depths[index++]}</span>`);
+  };
+  const exact = parseLumiplan(replaceAlpina(['32 cm', '90 cm']), resort, NOW);
+  assert.deepEqual(values(exact), [32, 90]);
+  assert.deepEqual(exact.measurements.map(record => [record.station, record.elevation, record.comparable]), [
+    ['Méribel Centre', 1450, true], ['Mont Vallon', 2952, true],
+  ]);
+  const partial = parseLumiplan(replaceAlpina(['32 cm', '-']), resort, NOW);
+  assert.deepEqual(values(partial), [32, 145]);
+  assert.equal(partial.measurements[1].station, 'Saulire (Mottaret)');
+  assert.equal(partial.measurements[1].comparable, false);
+});
+
+test('collector keeps valid primary Méribel readings per slot and fills only absent readings from Lumiplan', async () => {
+  const resort = RESORTS[2];
+  const primary = depths => {
+    let index = 0;
+    return official('meribel').replace('31/03/2026', '30/11/2026').replace(/\b0&nbsp;<sub>cm<\/sub>/g,
+      () => depths[index] === null ? (index++, '-') : `${depths[index++]}&nbsp;<sub>cm</sub>`);
+  };
+  const exact = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, primary([32, 90])) });
+  assert.deepEqual(values(exact), [32, 90]);
+  assert.ok(exact.measurements.every(record => record.source === 'Les 3 Vallées' && record.priority === 0));
+  assert.equal(exact.lastSnowfall.source, 'Les 3 Vallées');
+  const older = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, primary([32, 90]).replace('04/12/2026', '03/12/2026')) });
+  assert.deepEqual(values(older), [49, 145], 'A fresh area bulletin takes precedence over an older primary depth');
+  assert.ok(older.measurements.every(record => record.source === 'Lumiplan'));
+  for (const [depths, expected] of [[[null, 90], [49, 90]], [[32, null], [32, 145]]]) {
+    const report = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, primary(depths)) });
+    assert.deepEqual(values(report), expected);
+    depths.forEach((cm, slot) => assert.equal(report.measurements[slot].source, cm === null ? 'Lumiplan' : 'Les 3 Vallées'));
+  }
+  const unavailable = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, null) });
+  assert.deepEqual(values(unavailable), [49, 145]);
+  assert.equal(unavailable.snow24h, null);
+});
+
+test('Méribel reserve rejects placeholder zeros, invalid depths and mismatched station elevations', () => {
+  const source = operations('meribel');
+  const resort = RESORTS[2];
+  const placeholders = source.replace('49 cm', '0 cm').replace('145 cm', '0 cm').replaceAll('Fraîche', '');
+  assert.deepEqual(values(parseLumiplan(placeholders, resort, NOW)), [null, null]);
+  assert.equal(parseLumiplan(placeholders, resort, NOW).lastSnowfall, null);
+  const invalid = source.replace('49 cm', '- cm').replace('145 cm', '9000 cm');
+  assert.deepEqual(values(parseLumiplan(invalid, resort, NOW)), [null, null]);
+  const otherStation = source.replace('- 1800 m', '- 1850 m').replace('- 2700 m', '- 2800 m');
+  assert.deepEqual(values(parseLumiplan(otherStation, resort, NOW)), [null, null]);
+  assert.equal(parseLumiplan(invalid, resort, NOW).pistes.total, 78, 'invalid snow does not discard independent operations');
+});
+
+test('Méribel reserve rejects future events while retaining valid depths and their original bulletin date', () => {
+  const resort = RESORTS[2];
+  const futureEvent = operations('meribel').replaceAll('26/11/2026', '05/12/2026');
+  const report = parseLumiplan(futureEvent, resort, NOW);
+  assert.deepEqual(values(report), [49, 145]);
+  assert.equal(report.lastSnowfall, null);
+  const older = parseLumiplan(operations('meribel').replace('04/12/2026 à', '03/12/2026 à'), resort, NOW);
+  assert.ok(older.measurements.every(record => record.date === '2026-12-03' && record.reportedAt === null));
+  const futureBulletin = parseLumiplan(operations('meribel').replace('04/12/2026 à', '05/12/2026 à'), resort, NOW);
+  assert.deepEqual(values(futureBulletin), [null, null]);
 });
