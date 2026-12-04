@@ -10,6 +10,7 @@ Hosted on Cloudflare Workers. A compact Dutch snow dashboard for the PAL trip, 3
 - Historical markers, an adjustable projection date and trends compared with yesterday.
 - Snowfall in the last 24 hours and the forecast for the coming seven days.
 - Open pistes / total, with extra village details: pistes, lifts, valley descent, last snowfall, measurement dates, sources and official webcams.
+- An Eten & uitgaan tab with village restaurants, slope lunch stops and nightlife, linked to the venue or tourist office.
 - Click anywhere on a village card to open or close its details. Source and webcam links remain independently clickable. All cards start collapsed.
 - The alpine styling and Cloudflare Web Analytics are retained.
 
@@ -40,7 +41,7 @@ The archive's summit field has no confirmed matching station identity, so this a
 
 Piste and lift counts come from the official [Lumiplan](https://www.lumiplan.com/smart-tourism-ski/stations-temps-reel) resort inventories. The day bulletin supplies confirmed openings. When the evening bulletin is published, its open and scheduled entries supply the explicitly labelled plan for the next ski day. A temporary zero before operations start or after the listed closing times does not replace the last valid daytime count. The four piste difficulty totals use the same inventory and resort coverage as the overall piste count. Saved opening and valley-descent reports retain their original date and source.
 
-The valley links panel uses the [Les 3 Vallées opening report](https://www.les3vallees.com/en/live/lifts-and-trails-opening). It shows the reported schedule and flags checks outside those hours. A generic closed status outside the published hours leaves the daytime status unknown. Planned and out-of-season links have their own labels.
+The valley links panel uses the [Les 3 Vallées opening report](https://www.les3vallees.com/en/live/lifts-and-trails-opening). A separate trigger checks it every 15 minutes from 06:00 through 16:45 UTC. Confirmed openings are kept in shared storage for the French calendar day, separately for each direction and named link. Outside the published hours, a previously confirmed opening can be shown as Vandaag open geweest. Morgen gepland requires a matching entry in Lumiplan's evening bulletin for the following day. If only a generic closed status is available after hours, the daytime status remains unknown.
 
 The date of the last snowfall is separate from the 24-hour amount. An event total is never presented as a rolling 24-hour measurement. Zero is inferred only when a valid current-day source explicitly dates the last snowfall before yesterday. Otherwise an unavailable 24-hour total remains unknown. Open-Meteo supplies the seven-day snowfall forecast at approximate summit coordinates, independently of measured depth.
 

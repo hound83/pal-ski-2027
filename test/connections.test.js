@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collectConnections, parseConnections } from '../src/connections.js';
+import { collectConnections, parseConnections, mergeConnectionDay, connectionReport } from '../src/connections.js';
+import { parseConnectionPlans, RESORTS } from '../src/sources.js';
 
 const link = (name, status, hours = '') => `<div class="prl__state-table-sub-item">
   <p><span class="prl__state-table-sub-label-name"><span>Via ${name} - <strong>Sector</strong></span></span>
@@ -41,4 +42,55 @@ test('contradictory status and missing or invalid schedules cannot create an ope
 test('unavailable or unrecognized public data produces no live connections', async () => {
   assert.equal(await collectConnections({ fetchFn: async () => new Response('', { status: 503 }) }), null);
   assert.equal(await collectConnections({ fetchFn: async () => new Response('<h1>Unrecognized page</h1>') }), null);
+});
+
+test('a confirmed daytime opening survives closing, source failure and out-of-order responses until midnight in France', () => {
+  const date = '2026-12-04';
+  const sample = (time, status) => ({
+    checkedAt: `${date}T${time}Z`,
+    routes: parseConnections('<span class="prl__state-action-name">3 Vallées links</span>' +
+      route('Méribel Mottaret', 'Val Thorens', link('Côte Brune chairlift', status, '09:00 16:20'))),
+  });
+  let state = mergeConnectionDay(null, sample('06:00:00', 'Opened'), date);
+  assert.equal(connectionReport(state, [], true).routes[0].links[0].openedToday, false);
+  state = mergeConnectionDay(state, sample('12:00:00', 'Opened'), date);
+  state = mergeConnectionDay(state, sample('18:00:00', 'Closed'), date);
+  state = mergeConnectionDay(state, sample('13:00:00', 'Opened'), date);
+  const [evening] = connectionReport(state, [], true).routes[0].links;
+  assert.equal(evening.openedToday, true);
+  assert.equal(evening.status, 'closed');
+  const [unavailable] = connectionReport(mergeConnectionDay(state, null, date), [], false).routes[0].links;
+  assert.equal(unavailable.openedToday, true);
+  assert.equal(unavailable.status, 'unknown');
+  assert.equal(mergeConnectionDay(state, null, '2026-12-05'), null);
+});
+
+test('Lumiplan evening plans match the date, direction and named link', () => {
+  const now = new Date('2026-12-04T20:00:00Z');
+  const row = (name, state, message = '') => `<div class="POI_info">
+    <div class="poi_type_picto"><img src="image/type/LINK.svg"></div>
+    <span class="nom">${name}</span><span class="message">${message}</span>
+    <img src="image/etats/lp_runway_trail_${state}.svg">
+  </div>`;
+  const bulletin = `<title>Bulletin Neige Meribel</title>
+    <div class="maj_soir"><span class="intro_maj">Mis à jour le 04/12/2026 à 18:20</span></div>
+    <div class="bloc_pistes_remontees"><div class="meteo_card">
+    <div class="bloc_title">Meribel-Mottaret - Cote Brune</div>
+    ${row('Val Thorens via Télécabine Cote Brune', 'opened', 'Ouverture le 05 décembre 2026')}
+    ${row('Les Menuires via Télécabine Cote Brune', 'opened', 'Ouverture le 06 décembre 2026')}
+    </div></div>`;
+  const plans = parseConnectionPlans(bulletin, RESORTS[2], now);
+  assert.equal(plans.length, 2);
+  assert.deepEqual(plans.map(plan => plan.planned), [true, false]);
+  assert.deepEqual(parseConnectionPlans(bulletin.replace('maj_soir', 'maj'), RESORTS[2], now), []);
+  const current = {
+    checkedAt: now.toISOString(),
+    routes: parseConnections('<span class="prl__state-action-name">3 Vallées links</span>' +
+      route('Méribel Mottaret', 'Val Thorens', link('Côte Brune chairlift', 'Forecast')) +
+      route('Val Thorens', 'Méribel Mottaret', link('Côte Brune chairlift', 'Closed')) +
+      route('Méribel Mottaret', 'Les Menuires', link('Côte Brune chairlift', 'Closed'))),
+  };
+  const state = mergeConnectionDay(null, current, '2026-12-04');
+  assert.deepEqual(connectionReport(state, plans, true).routes.map(item => item.links[0].plannedFor),
+    ['2026-12-05', undefined, undefined]);
 });

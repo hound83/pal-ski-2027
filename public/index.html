@@ -318,6 +318,17 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .route .route-open{color:light-dark(#11623b,#a1e4b7)}
 .route .route-planned{color:light-dark(#845200,#ffcb75)}
 .route .route-closed,.route .route-outside-hours,.route .route-off-season,.route .route-unknown{color:var(--subtle)}
+.dashboard-tabs{display:flex;gap:4px;padding:4px 12px 0;background:var(--snow);border-bottom:1px solid var(--rule)}
+.dashboard-tabs button{min-height:44px;padding:7px 12px;border:0;border-bottom:3px solid transparent;border-radius:4px 4px 0 0;background:transparent;color:var(--subtle);font-size:var(--text-base)}
+.dashboard-tabs button[aria-selected="true"]{border-bottom-color:var(--ridge);background:var(--surface);color:inherit;font-weight:var(--weight-emphasis)}
+[role="tabpanel"][hidden]{display:none}
+.food-panel section{padding:10px 0 18px;border-bottom:1px solid var(--rule)}
+.food-panel h2{margin:4px 0 10px;font-size:var(--text-heading)}
+.food-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;margin:0;padding:0;list-style:none}
+.food-list li{padding:10px 12px;border:1px solid var(--rule);border-radius:5px;background:var(--snow)}
+.food-list a{font-size:var(--text-base);font-weight:var(--weight-emphasis)}
+.food-list p{margin:4px 0 0;color:var(--subtle);font-size:var(--text-support)}
+.food-panel>p{margin:13px 0 2px}
 .forecast-toggle{margin-top:5px;font-size:var(--text-support);padding:4px 7px;min-height:36px}
 .forecast-toggle[aria-expanded=true]{outline:1px solid var(--ridge)}
 .forecast-daily{margin-top:10px;padding:10px 12px;background:var(--snow);border:1px solid var(--rule);border-radius:4px}
@@ -401,6 +412,11 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
         <p id="subtitle"></p>
         <p>31 maart – 5 april</p>
       </header>
+      <div class="dashboard-tabs" role="tablist" aria-label="Val Thorens">
+        <button id="tab-snow" type="button" role="tab" aria-selected="true" aria-controls="panel-snow">Sneeuw &amp; pistes</button>
+        <button id="tab-food" type="button" role="tab" aria-selected="false" aria-controls="panel-food" tabindex="-1">Eten &amp; uitgaan</button>
+      </div>
+      <div id="panel-snow" role="tabpanel" aria-labelledby="tab-snow">
       <div class="bulletin-bar">
         <p class="bulletin-label">Sneeuwbulletin</p>
         <nav class="bulletin-links" aria-label="Skigebied">
@@ -468,6 +484,36 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             </div>
           </details>
         </footer>
+      </div>
+      </div>
+      <div class="content food-panel" id="panel-food" role="tabpanel" aria-labelledby="tab-food" hidden>
+        <section>
+          <h2>Eten in het dorp</h2>
+          <ul class="food-list">
+            <li><a href="https://www.valthorens.com/restaurant/restaurant-la-fondue-hotel-le-val-thorens/" target="_blank" rel="noopener">La Fondue</a><p>Fondue, raclette en tartiflette om te delen. Aan Place de l’Église.</p></li>
+            <li><a href="https://www.valthorens.com/restaurant/bar-restaurant-la-maison/" target="_blank" rel="noopener">La Maison</a><p>Brasserie en pizza’s bij Galerie Caron. ’s Avonds ook streekgerechten.</p></li>
+            <li><a href="https://www.valthorens.com/restaurant/restaurant-le-chaudron-magique/" target="_blank" rel="noopener">Le Chaudron Magique</a><p>Pizza’s en Savoyaardse gerechten aan Rue du Soleil, bij halte Montana.</p></li>
+          </ul>
+        </section>
+        <section>
+          <h2>Lunch op de piste</h2>
+          <ul class="food-list">
+            <li><a href="https://www.valthorens.com/restaurant/le-chalet-de-la-marine/" target="_blank" rel="noopener">Chalet de la Marine</a><p>Restaurant en snelle bistro bij Cascades, aan de blauwe Dalles of Tête Ronde.</p></li>
+            <li><a href="https://www.valthorens.com/restaurant/chalet-des-2-lacs/" target="_blank" rel="noopener">Chalet des 2 Lacs</a><p>Bergbistro met terras aan de groene Traversée des 2 Lacs.</p></li>
+            <li><a href="https://www.valthorens.com/restaurant/les-aiguilles-de-peclet/" target="_blank" rel="noopener">Les Aiguilles de Péclet</a><p>Lunch of een snelle snack boven aan Funitel Péclet. Ook te bereiken als voetganger.</p></li>
+            <li><a href="https://www.valthorens.com/en/restaurant/restaurant-chez-pepe-nicolas/" target="_blank" rel="noopener">Chez Pépé Nicolas</a><p>Streekkeuken tussen Val Thorens en Les Menuires. Ook bereikbaar met de pendelbus via La Chasse.</p></li>
+          </ul>
+        </section>
+        <section>
+          <h2>Après-ski &amp; uitgaan</h2>
+          <ul class="food-list">
+            <li><a href="https://www.valthorens.com/equipement/la-folie-douce-val-thorens/" target="_blank" rel="noopener">La Folie Douce</a><p>Shows, dj’s en après-ski op het terras bij de blauwe Plein Sud.</p></li>
+            <li><a href="https://www.valthorens.com/equipement/bar-le-360/" target="_blank" rel="noopener">Bar Le 360</a><p>Après-ski bij Les Chalets du Thorens. Ook te voet bereikbaar via het 2 Lacs-pad.</p></li>
+            <li><a href="https://www.thefrogvt.com/" target="_blank" rel="noopener">The Frog</a><p>Britse pub met pubgerechten, sport op scherm en op sommige avonden livemuziek.</p></li>
+            <li><a href="https://www.malaysia-valthorens.com/" target="_blank" rel="noopener">Le Malaysia</a><p>Nachtclub aan Rue de Caron met livemuziek en dj’s.</p></li>
+          </ul>
+        </section>
+        <p><a href="https://www.valthorens.com/en/agenda/agenda-animations/" target="_blank" rel="noopener">Evenementenagenda van Val Thorens ↗</a></p>
       </div>
     </div>
   </main>
@@ -753,7 +799,7 @@ function routeAvailability(link, localTime) {
   const hasHours = routeTime.test(link.opensAt) && routeTime.test(link.closesAt) && link.opensAt < link.closesAt;
   const outsideHours = hasHours && (localTime < link.opensAt || localTime >= link.closesAt);
   const state = outsideHours && (status === 'open' || status === 'closed') ? 'outside-hours' : status;
-  const dayUnknown = state === 'outside-hours' && status === 'closed';
+  const dayUnknown = state === 'outside-hours' && status === 'closed' && !link.openedToday;
   const hours = hasHours && status !== 'off-season' && status !== 'unknown'
     ? ' · ' + link.opensAt + '–' + link.closesAt : '';
   return { state, detail: (dayUnknown ? ' · dagstatus onbekend' : '') + hours };
@@ -768,9 +814,9 @@ async function loadConnections() {
   try {
     const response = await fetch('/api/connections');
     if (!response.ok) throw Error('Verbindingen niet bereikbaar');
-    const { routes, checkedAt } = await response.json();
+    const { routes, checkedAt, date, live } = await response.json();
     const checked = new Date(checkedAt);
-    if (!Array.isArray(routes) || !routes.length || !Number.isFinite(checked.getTime())) throw Error('Geen verbindingsgegevens');
+    if (!Array.isArray(routes) || !routes.length || !Number.isFinite(checked.getTime()) || date !== iso()) throw Error('Geen verbindingsgegevens');
     const keptOpen = new Set(Array.from(target.querySelectorAll('details[open]'), item => item.dataset.route));
     const rank = route => route.to === 'Val Thorens' ? 0 : route.from === 'Val Thorens' ? 1 : 2;
     const localTime = checked.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris', hourCycle: 'h23' });
@@ -783,20 +829,31 @@ async function loadConnections() {
     const lastLift = closingTime
       ? `<p><strong>Laatste vermelde sluiting van een geopende lift richting Val Thorens · ${closingTime}</strong></p>`
       : '';
-    status.textContent = 'Gecontroleerd om ' + localTime + ' · Franse tijd · Les 3 Vallées';
+    const latestLabel = live ? 'Gecontroleerd om ' : 'Live opgave onbereikbaar · laatst opgehaald om ';
+    status.textContent = latestLabel + localTime + ' · Franse tijd · Les 3 Vallées';
     target.innerHTML = lastLift + currentRoutes.sort((a, b) => rank(a) - rank(b)).map(route => {
       const name = `${route.from} → ${route.to}`;
       const count = state => route.links.filter(link => link.state === state).length;
-      const planned = count('planned');
+      const tomorrow = dateOffset(date, 1);
+      const planned = route.links.filter(link => link.plannedFor === tomorrow).length;
+      const genericPlans = route.links.filter(link => link.state === 'planned' && link.plannedFor !== tomorrow).length;
+      const earlier = route.links.filter(link => link.openedToday && link.state !== 'open').length;
       const outside = count('outside-hours');
       const summary = [
-        `${count('open')}/${route.links.length} nu open`,
-        planned ? `${planned} gepland` : '',
-        outside ? `${outside} buiten tijden` : '',
+        live ? `${count('open')}/${route.links.length} nu open` : 'Live status onbekend',
+        earlier ? `${earlier} vandaag open geweest` : '',
+        planned ? `${planned} morgen gepland` : '',
+        genericPlans ? `${genericPlans} gepland` : '',
+        outside && !earlier ? `${outside} buiten tijden` : '',
       ].filter(Boolean).join(' · ');
-      const rows = route.links.map(({ name, state, detail }) =>
-        `<li>${escapeHtml(name)} · <span class="route-${state}">${routeStatusLabels.get(state)}</span>${escapeHtml(detail)}</li>`
-      ).join('');
+      const rows = route.links.map(({ name, state, detail, openedToday, plannedFor, planSource }) => {
+        const source = plannedFor === tomorrow ? safeUrl(planSource) : null;
+        const plan = source ? `<a class="route-planned" href="${escapeHtml(source)}" target="_blank" rel="noopener" title="Lumiplan">Morgen gepland</a>` : '';
+        const recent = openedToday && state !== 'open' ? '<span class="route-open">Vandaag open geweest</span>' : '';
+        const current = state === 'planned' && plan ? escapeHtml(detail)
+          : ` · <span class="route-${state}">${routeStatusLabels.get(state)}</span>${escapeHtml(detail)}`;
+        return `<li>${escapeHtml(name)}${current}${recent ? ' · ' + recent : ''}${plan ? ' · ' + plan : ''}</li>`;
+      }).join('');
       return `<details class="route" data-route="${escapeHtml(name)}"${keptOpen.has(name) ? ' open' : ''}>
         <summary>${escapeHtml(name)} <span>${summary}</span></summary><ul>${rows}</ul>
       </details>`;
@@ -887,6 +944,26 @@ function show() {
 }
 previous=readSaved('snow-previous');data=isPreview?null:readSaved('snow-current');setup();show();
 async function refresh(){if(loading)return;loading=true;$('status').textContent='Sneeuwgegevens en pistes ophalen…';try{const res=await fetch('/api/report',{cache:'no-store'});if(!res.ok)throw Error('API niet beschikbaar');const raw=await res.json(),next=normalizeReport(raw);if(!next||!validDate(raw.date)||raw.date!==report)throw Error('Ongeldig of verlopen antwoord');if(data&&data.date!==next.date){previous=data;saveLocal('snow-previous',previous)}data=mergeLocal(next,data);saveLocal('snow-current',data);const retained=data.resorts.some(x=>x.measurements.some(m=>m&&(m.retained||m.date!==report)));$('status').textContent='Bijgewerkt · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(retained?' · * laatst bekende meting':'')+(data.persistence==='unavailable'?' · centrale opslag tijdelijk niet bereikbaar':'');}catch(e){if(data)data=normalizeReport(data,true);$('status').textContent=data?'Live bron niet bereikbaar · laatst opgeslagen gegevens met hun oorspronkelijke meetdatum.':'Live bron niet bereikbaar · nog geen metingen opgeslagen.';}finally{loading=false;show()}}
+const dashboardTabs = ['snow', 'food'];
+function selectDashboardTab(selected) {
+  for (const name of dashboardTabs) {
+    const active = name === selected;
+    $('tab-' + name).setAttribute('aria-selected', String(active));
+    $('tab-' + name).tabIndex = active ? 0 : -1;
+    $('panel-' + name).hidden = !active;
+  }
+}
+dashboardTabs.forEach((name, index) => {
+  const tab = $('tab-' + name);
+  tab.onclick = () => selectDashboardTab(name);
+  tab.addEventListener('keydown', event => {
+    const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectDashboardTab(dashboardTabs[next]);
+    $('tab-' + dashboardTabs[next]).focus();
+  });
+});
 $('resorts').addEventListener('click',event=>{
   if(event.target.closest('a,button,input,select,textarea,summary,label,.resort-history'))return;
   event.target.closest('.resort')?.querySelector('.resort-toggle')?.click();

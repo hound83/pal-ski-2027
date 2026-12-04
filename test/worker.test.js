@@ -115,7 +115,10 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     assert.deepEqual(original.history.at(-1).measurements.map(value => value.cm), [70, 140]);
     const connections = await runtime.dispatchFetch('https://ski.example/api/connections');
     assert.equal(connections.status, 200);
-    assert.deepEqual((await connections.json()).routes[0].links[0],
+    const connectionDay = await connections.json();
+    const { openedToday, ...currentConnection } = connectionDay.routes[0].links[0];
+    assert.equal(typeof openedToday, 'boolean');
+    assert.deepEqual(currentConnection,
       { name: 'Example gondola', kind: 'lift', status: 'open', opensAt: '09:00', closesAt: '16:20' });
     assert.ok(first.resorts.some(resort => resort.fresh.some(Number.isFinite)));
     assert.deepEqual(first.resorts.map(resort => [resort.pistes.open,resort.pistes.total,resort.lifts.open,resort.lifts.total]),
@@ -149,6 +152,15 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     // endpoint. Neither forecast nor 24h snowfall belongs in this archive.
     const namespace = await runtime.getDurableObjectNamespace('SNOW_OBSERVATIONS');
     const stub = namespace.get(namespace.idFromName('pal-ski-2027'));
+    const daytime = await stub.fetch('https://observations.internal/connections', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: connectionDay.date, current: {
+        checkedAt: connectionDay.date + 'T11:00:00.000Z',
+        routes: connectionDay.routes,
+      } }),
+    });
+    assert.equal(daytime.status, 200);
+    assert.equal((await daytime.json()).opened.length, 1);
     const storedResponse = await stub.fetch('https://observations.internal/merge', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ date: parisDate(), resorts: [] }),
@@ -170,6 +182,12 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     assert.equal(failedResponse.status, 200);
     const failed = await failedResponse.json();
     assert.ok(upstreamRequests > requestsBeforeFailure, 'the second report attempted source requests instead of reading an old response cache');
+    const retainedConnections = await runtime.dispatchFetch('https://ski.example/api/connections');
+    assert.equal(retainedConnections.status, 200);
+    const unavailableConnections = await retainedConnections.json();
+    assert.equal(unavailableConnections.live, false);
+    assert.equal(unavailableConnections.routes[0].links[0].status, 'unknown');
+    assert.equal(unavailableConnections.routes[0].links[0].openedToday, true);
     assert.equal(failed.persistence, 'durable');
     const retained = failed.resorts.find(resort => resort.slug === 'val-thorens');
     const meribelRetained = failed.resorts.find(resort => resort.slug === 'meribel');

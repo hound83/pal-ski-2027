@@ -1,7 +1,7 @@
-import { RESORTS, collectResort, parisDate } from './sources.js';
+import { RESORTS, collectResort, collectConnectionPlans, parisDate } from './sources.js';
 import { mergeStoredReport, seedStoredReport, applyStoredReport, selectMeasurement, validDate } from './observations.js';
 import { fetchMeteoFrance } from './meteo-france.js';
-import { collectConnections } from './connections.js';
+import { collectConnections, mergeConnectionDay, connectionReport } from './connections.js';
 import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
@@ -10,6 +10,8 @@ const CACHE_VERSION = 'dated-piste-planning-v10';
 const METEO_CACHE_SECONDS = 3600;
 const PRODUCTION_ORIGIN = 'https://pal-ski-2027.hound83.workers.dev';
 const CONNECTIONS_CACHE_SECONDS = 120;
+const CONNECTIONS_STORAGE_KEY = 'connection-day-v1';
+const CONNECTION_PLAN_CACHE_SECONDS = 900;
 
 // This binding is private to the Worker. No public route accepts observations.
 // SQLite-backed Durable Objects support this transactional key/value interface.
@@ -17,7 +19,23 @@ export class SnowObservations {
   constructor(ctx) { this.ctx = ctx; }
 
   async fetch(request) {
-    if (request.method !== 'POST' || new URL(request.url).pathname !== '/merge') {
+    const path = new URL(request.url).pathname;
+    if (request.method === 'POST' && path === '/connections') {
+      const { date, current } = await request.json();
+      if (!validDate(date, parisDate()) || (current && !Array.isArray(current.routes))) {
+        return new Response('Invalid connections', { status: 400 });
+      }
+      const state = await this.ctx.storage.transaction(async txn => {
+        const previous = await txn.get(CONNECTIONS_STORAGE_KEY);
+        const next = mergeConnectionDay(previous, current, date);
+        if (next && (!previous || previous.date <= date) && JSON.stringify(next) !== JSON.stringify(previous)) {
+          await txn.put(CONNECTIONS_STORAGE_KEY, next);
+        }
+        return next;
+      });
+      return Response.json(state);
+    }
+    if (request.method !== 'POST' || path !== '/merge') {
       return new Response('Not found', { status: 404 });
     }
     const { resorts, date } = await request.json();
@@ -116,16 +134,52 @@ export async function buildReport(env, {
   return { date, updatedAt: now.toISOString(), persistence, resorts: applyStoredReport(resorts, state, date) };
 }
 
+async function connectionPlans({ now, fetchFn, sourceCache, origin }) {
+  const key = new Request(`${origin}/api/source-cache/connection-plans?date=${parisDate(now)}&schema=1`);
+  try {
+    const saved = await sourceCache?.match(key);
+    if (saved) return await saved.json();
+  } catch { /* Continue with a fresh plan when the edge cache is unavailable. */ }
+  const plans = await collectConnectionPlans({ now, fetchFn });
+  const ttl = plans.length ? CONNECTION_PLAN_CACHE_SECONDS : CONNECTIONS_CACHE_SECONDS;
+  await sourceCache?.put(key, Response.json(plans, { headers: { 'Cache-Control': `public, max-age=${ttl}` } })).catch(() => {});
+  return plans;
+}
+
+export async function buildConnections(env, {
+  now = new Date(), fetchFn = fetch, sourceCache = null, origin = PRODUCTION_ORIGIN, includePlans = true,
+} = {}) {
+  const date = parisDate(now);
+  const [current, plans] = await Promise.all([
+    collectConnections({ now, fetchFn }),
+    includePlans ? connectionPlans({ now, fetchFn, sourceCache, origin }) : [],
+  ]);
+  let state = mergeConnectionDay(null, current, date);
+  try {
+    if (env.SNOW_OBSERVATIONS) {
+      const id = env.SNOW_OBSERVATIONS.idFromName('pal-ski-2027');
+      const response = await env.SNOW_OBSERVATIONS.get(id).fetch('https://observations.internal/connections', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, current }),
+      });
+      if (!response.ok) throw new Error('Connection storage unavailable');
+      state = await response.json();
+    }
+  } catch (error) {
+    console.warn('Connections persistence unavailable:', error.message);
+  }
+  return connectionReport(state, plans, Boolean(current));
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!['/api/report', '/api/connections'].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     if (url.pathname === '/api/connections') {
-      const key = new Request(url.origin + '/api/connections?schema=2');
+      const key = new Request(url.origin + '/api/connections?schema=3&date=' + parisDate());
       let response = await caches.default.match(key);
       if (!response) {
-        const current = await collectConnections();
+        const current = await buildConnections(env, { sourceCache: caches.default, origin: url.origin });
         if (!current) return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
         response = Response.json(current, { headers: { 'Cache-Control': `public, max-age=${CONNECTIONS_CACHE_SECONDS}` } });
         ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
@@ -141,7 +195,11 @@ export default {
     return request.method === 'HEAD' ? new Response(null, { status: response.status, headers: response.headers }) : response;
   },
 
-  async scheduled(_controller, env, ctx) {
+  async scheduled(controller, env, ctx) {
+    if (controller.cron === '*/15 6-16 * * *') {
+      ctx.waitUntil(buildConnections(env, { includePlans: false }));
+      return;
+    }
     // Capture observations even when nobody has the app open.
     ctx.waitUntil(buildReport(env, { sourceCache: caches.default, waitUntil: promise => ctx.waitUntil(promise) }));
   }

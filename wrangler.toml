@@ -15,5 +15,5 @@ tag = "snow-observations-v1"
 new_sqlite_classes = ["SnowObservations"]
 
 [triggers]
-crons = ["17 */6 * * *"]
+crons = ["17 */6 * * *", "*/15 6-16 * * *"]
 

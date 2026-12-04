@@ -68,6 +68,75 @@ export function parseConnections(html) {
   return Array.from(routes.values(), route => ({ ...route, links: Array.from(route.links.values()) }));
 }
 
+function connectionKey(route, link) {
+  return JSON.stringify([route.from, route.to, link.name]);
+}
+
+export function mergeConnectionDay(previous, current, date) {
+  const saved = previous?.date === date ? previous : null;
+  if (!current) return saved;
+  const opened = new Set(saved?.opened ?? []);
+  const localTime = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(current.checkedAt));
+  for (const route of current.routes) {
+    for (const link of route.links) {
+      if (link.status === 'open' && (!link.opensAt || (localTime >= link.opensAt && localTime < link.closesAt))) {
+        opened.add(connectionKey(route, link));
+      }
+    }
+  }
+  const [latest, earlier] = !saved || current.checkedAt >= saved.snapshot.checkedAt
+    ? [current, saved?.snapshot] : [saved.snapshot, current];
+  const routes = latest.routes.map(route => ({ ...route, links: [...route.links] }));
+  for (const route of earlier?.routes ?? []) {
+    const active = routes.find(candidate => candidate.from === route.from && candidate.to === route.to);
+    const missing = route.links.filter(link => opened.has(connectionKey(route, link)) &&
+      !active?.links.some(candidate => candidate.name === link.name));
+    if (!missing.length) continue;
+    const retained = missing.map(link => ({ ...link, status: 'unknown' }));
+    if (active) active.links.push(...retained);
+    else routes.push({ ...route, links: retained });
+  }
+  return { date, snapshot: { checkedAt: latest.checkedAt, routes }, opened: [...opened] };
+}
+
+function folded(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function viaName(value) {
+  return folded(value)
+    .replace(/^(?:telecabine|telesiege|telepherique|teleski|funitel|piste|tc|tsd|tsf|tph|tk) /, '')
+    .replace(/ (?:cable car|chairtlift|chairlift|gondola|funitel|ski tow|piste|lift|funicular|rope tow)$/, '')
+    .replace(/^(?:de la|de l|du|des|de) /, '');
+}
+
+export function connectionReport(day, plans, live) {
+  if (!day) return null;
+  const tomorrow = new Date(Date.parse(day.date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+  const knownOpen = new Set(day.opened);
+  const routes = day.snapshot.routes.map(route => {
+    const from = folded(route.from);
+    const to = folded(route.to);
+    return { ...route, links: route.links.map(link => {
+      const via = viaName(link.name);
+      const matching = plans.filter(plan => {
+        const destination = folded(plan.to);
+        return plan.date === tomorrow && folded(plan.from) === from && viaName(plan.via) === via
+          && (destination === to || (to === 'meribel' && ['meribel centre', 'meribel mottaret'].includes(destination)));
+      });
+      const confirmed = matching.length && matching.every(plan => plan.planned);
+      return { ...link, status: live ? link.status : 'unknown',
+        openedToday: knownOpen.has(connectionKey(route, link)),
+        ...(confirmed ? { plannedFor: tomorrow, planSource: matching[0].sourceUrl } : {}),
+      };
+    }) };
+  });
+  return { date: day.date, checkedAt: day.snapshot.checkedAt, live, routes };
+}
+
 export async function collectConnections({ fetchFn = fetch, now = new Date() } = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);

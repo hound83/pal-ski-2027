@@ -339,23 +339,30 @@ function readMeribelSnow(document, resort, date, now, result) {
   // calendar icon is a last-event amount/date, so it never supplies 24h snowfall.
 }
 
-export function parseLumiplan(html, resort, now = new Date()) {
-  const result = emptyResult(resort);
+function lumiplanBulletin(html, resort, now) {
   const document = sourceHtml(html);
   const title = normalized(document.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
   const expectedNames = resort.slug === 'les-menuires' ? ['les menuires', 'des menuires'] : [resort.slug.replaceAll('-', ' ')];
-  if (!expectedNames.some(name => title.includes(name)) || (resort.slug === 'meribel' && title.includes('mottaret'))) return result;
+  if (!expectedNames.some(name => title.includes(name)) || (resort.slug === 'meribel' && title.includes('mottaret'))) return null;
   const update = document.match(/<span\b[^>]*class=["'][^"']*\bintro_maj\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
   const updated = cleanHtml(update?.[1] ?? '');
   const stamp = /^Mis à jour le (\d{2}\/\d{2}\/\d{4}) à (\d{2}:\d{2})$/.exec(updated);
   const date = stamp && dmyDate(stamp[1], parisDate(now));
   const reportedAt = date && parisTimestamp(date, stamp[2]);
-  if (!date || !reportedAt || Date.parse(reportedAt) > now.getTime()) return result;
+  if (!date || !reportedAt || Date.parse(reportedAt) > now.getTime()) return null;
   const updateWrapper = document.slice(Math.max(0, update.index - 256), update.index).match(/<div\b[^>]*>\s*$/i)?.[0] ?? '';
   const evening = (htmlAttribute(updateWrapper, 'class') ?? '').split(/\s+/).includes('maj_soir');
   const operatingDate = evening
     ? new Date(Date.parse(date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)
     : date;
+  return { document, date, time: stamp[2], reportedAt, evening, operatingDate };
+}
+
+export function parseLumiplan(html, resort, now = new Date()) {
+  const result = emptyResult(resort);
+  const bulletin = lumiplanBulletin(html, resort, now);
+  if (!bulletin) return result;
+  const { document, date, time, reportedAt, evening, operatingDate } = bulletin;
   if (resort.slug === 'meribel') readMeribelSnow(document, resort, date, now, result);
   const inventory = divSections(document, 'bloc_pistes_remontees');
   if (inventory.length !== 1) return result;
@@ -393,8 +400,8 @@ export function parseLumiplan(html, resort, now = new Date()) {
         return times && times[1] < times[2] ? [{ startsAt: times[1], endsAt: times[2], scheduled: item.state === 'scheduled' }] : [];
       });
       const startsLater = schedules.filter(item => item.scheduled);
-      if (startsLater.length && startsLater.every(item => stamp[2] < item.startsAt)) continue;
-      if (schedules.length && schedules.every(item => stamp[2] >= item.endsAt)) continue;
+      if (startsLater.length && startsLater.every(item => time < item.startsAt)) continue;
+      if (schedules.length && schedules.every(item => time >= item.endsAt)) continue;
     }
     const byColour = field === 'pistes' ? Object.fromEntries(PISTE_COLOURS.map(colour => {
       const group = items.filter(item => item.colour === colour);
@@ -408,6 +415,51 @@ export function parseLumiplan(html, resort, now = new Date()) {
     };
   }
   return result;
+}
+
+const PLAN_MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+  'septembre', 'octobre', 'novembre', 'decembre'];
+
+export function parseConnectionPlans(html, resort, now = new Date()) {
+  const bulletin = lumiplanBulletin(html, resort, now);
+  if (!bulletin?.evening || bulletin.date !== parisDate(now)) return [];
+  const [inventory, extra] = divSections(bulletin.document, 'bloc_pistes_remontees');
+  if (!inventory || extra) return [];
+  const sourceUrl = resort.operationsUrl.replace('isSoir=false', 'isSoir=true');
+  return divSections(inventory, 'meteo_card').flatMap(sector => {
+    const heading = normalized(divSections(sector, 'bloc_title')[0]);
+    const origin = resort.slug === 'meribel'
+      ? heading.startsWith('meribel-mottaret') ? 'Méribel Mottaret'
+        : heading.startsWith('meribel-alpina') ? 'Méribel Centre' : null
+      : heading.startsWith('orelle') ? 'Orelle' : resort.name;
+    if (!origin) return [];
+    return divSections(sector, 'POI_info').flatMap(row => {
+      if (!/image\/type\/LINK\.svg/i.test(divSections(row, 'poi_type_picto')[0] ?? '')) return [];
+      const [name] = spanTexts(row, 'nom');
+      const parts = name?.split(/\s+via\s+/i);
+      if (parts?.length !== 2) return [];
+      const places = parts[0].split(/\s*=>\s*/);
+      const states = [...row.matchAll(/image\/etats\/lp_runway_trail_([a-z_]+)\.svg/gi)];
+      const state = states.length === 1 ? states[0][1] : '';
+      const message = normalized(spanTexts(row, 'message').join(' '));
+      const opening = /^ouverture le (\d{1,2}) ([a-z]+) (\d{4})\b/.exec(message);
+      const month = opening ? PLAN_MONTHS.indexOf(opening[2]) + 1 : 0;
+      const explicitlyDated = /^ouverture le\b/.test(message);
+      const openingDate = month && `${opening[3]}-${String(month).padStart(2, '0')}-${opening[1].padStart(2, '0')}`;
+      const planned = (state === 'opened' || state === 'scheduled') &&
+        (!explicitlyDated || openingDate === bulletin.operatingDate);
+      return [{ from: places.length === 2 ? places[0] : origin, to: places.at(-1), via: parts[1],
+        planned, date: bulletin.operatingDate, sourceUrl }];
+    });
+  });
+}
+
+export async function collectConnectionPlans({ fetchFn = fetch, now = new Date() } = {}) {
+  const results = await Promise.allSettled(RESORTS.map(async resort => {
+    const url = resort.operationsUrl.replace('isSoir=false', 'isSoir=true');
+    return parseConnectionPlans(await fetchPayload(fetchFn, url, 'html'), resort, now);
+  }));
+  return results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
 }
 
 async function fetchPayload(fetchFn, url, kind) {

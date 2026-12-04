@@ -166,5 +166,12 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(vm.runInContext('routeAvailability({...closedLink,status:"off-season"},"18:30").state',ctx),'off-season');
   assert.equal(vm.runInContext('routeAvailability({...closedLink,opensAt:null},"18:30").state',ctx),'closed','Missing hours cannot explain the closure');
   assert.equal(vm.runInContext('routeAvailability({...closedLink,status:"open"},"16:35").state',ctx),'outside-hours');
+  assert.doesNotMatch(vm.runInContext('routeAvailability({...closedLink,openedToday:true},"18:30").detail',ctx),/onbekend/);
+  node('tab-food').onclick();
+  assert.equal(node('panel-food').hidden,false);
+  assert.equal(node('panel-snow').hidden,true);
+  node('tab-snow').onclick();
+  assert.equal(node('panel-food').hidden,true);
+  assert.equal(node('panel-snow').hidden,false);
   const beacon=html.match(/data-cf-beacon='([^']+)'/g);assert.equal(beacon.length,1);assert.match(beacon[0],/dad22e4923274ec2b9f8192950dab283/);
 });
