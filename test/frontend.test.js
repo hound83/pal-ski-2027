@@ -78,6 +78,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(vm.runInContext('sameStation(before,after)',ctx),false);
   ctx.invalid={...backup(15),date:'2026-02-31'};
   assert.equal(vm.runInContext('goodMeasurement(invalid)',ctx),false);
+  assert.equal(vm.runInContext('normalizeReport({...fixture,resorts:fixture.resorts.map(x=>({...x,forecast:[{date:report,cm:7}]}))},true).resorts[0].forecast',ctx),null,'Restored browser forecasts are not labelled as current');
   assert.equal(vm.runInContext('goodMeasurement({...invalid,date:"2026-12-05"})',ctx),false);
   const beacon=html.match(/data-cf-beacon='([^']+)'/g);assert.equal(beacon.length,1);assert.match(beacon[0],/dad22e4923274ec2b9f8192950dab283/);
 });
