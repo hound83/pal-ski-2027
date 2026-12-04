@@ -6,7 +6,7 @@ import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
 const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
-const CACHE_VERSION = 'daily-wind-and-history-v7';
+const CACHE_VERSION = 'recent-station-history-v8';
 const METEO_CACHE_SECONDS = 3600;
 const PRODUCTION_ORIGIN = 'https://pal-ski-2027.hound83.workers.dev';
 const CONNECTIONS_CACHE_SECONDS = 120;
@@ -42,14 +42,14 @@ export class SnowObservations {
 // Cache the small parsed snapshot, so a busy page does not repeatedly download
 // and decompress the national annual archive. Observation times stay unchanged.
 async function meteoFranceReport({ now, fetchFn, sourceCache, sourceCacheOrigin, waitUntil }) {
-  const key = new Request(`${sourceCacheOrigin}/api/source-cache/meteo-france?year=${parisDate(now).slice(0, 4)}&schema=1`);
+  const key = new Request(`${sourceCacheOrigin}/api/source-cache/meteo-france?year=${parisDate(now).slice(0, 4)}&schema=2`);
   if (sourceCache) {
     try {
       const response = await sourceCache.match(key);
       if (response) {
         const saved = await response.json();
         const age = now.getTime() - Date.parse(saved.downloadedAt);
-        if (saved.schemaVersion === 1 && age >= 0 && age < METEO_CACHE_SECONDS * 1000 && Array.isArray(saved.report?.resorts)) {
+        if (saved.schemaVersion === 2 && age >= 0 && age < METEO_CACHE_SECONDS * 1000 && Array.isArray(saved.report?.resorts)) {
           return { ...saved.report, sourceStatus: { ...saved.report.sourceStatus, cache: 'hit' } };
         }
       }
@@ -57,7 +57,7 @@ async function meteoFranceReport({ now, fetchFn, sourceCache, sourceCacheOrigin,
   }
   const report = await fetchMeteoFrance({ now, fetchFn });
   if (sourceCache && report.resorts.some(resort => resort.measurements.some(Boolean))) {
-    const response = Response.json({ schemaVersion: 1, downloadedAt: now.toISOString(), report }, {
+    const response = Response.json({ schemaVersion: 2, downloadedAt: now.toISOString(), report }, {
       headers: { 'Cache-Control': `public, max-age=${METEO_CACHE_SECONDS}` },
     });
     const saving = sourceCache.put(key, response).catch(() => {});
@@ -83,6 +83,7 @@ export async function buildReport(env, {
     return {
       ...resort,
       measurements,
+      archiveHistory: alternative?.history ?? [],
       fresh: resort.fresh.map((value, slot) => measurements[slot] === resort.measurements[slot] ? value : null),
       sourceStatus: { ...resort.sourceStatus, meteoFrance: {
         ...meteoFrance.sourceStatus,

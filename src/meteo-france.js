@@ -15,7 +15,24 @@ const parisDay = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 const stationById = new Map(Object.entries(MF_STATIONS).map(([slug, station]) => [station.id, { slug, ...station }]));
-const emptyResorts = () => Object.keys(MF_STATIONS).map(slug => ({ slug, measurements: [null, null] }));
+const emptyResorts = () => Object.keys(MF_STATIONS).map(slug => ({ slug, measurements: [null, null], history: [] }));
+
+function isNewerObservation(previous, incoming) {
+  if (!previous || previous.observedAt !== incoming.observedAt) {
+    return !previous || incoming.observedAt > previous.observedAt;
+  }
+  return !previous.insertedAt || !incoming.insertedAt || incoming.insertedAt >= previous.insertedAt;
+}
+
+function toMeasurement(row, now) {
+  const { insertedAt, ...observation } = row;
+  return {
+    ...observation, date: parisDay.format(new Date(row.observedAt)),
+    reportedAt: row.observedAt, fetchedAt: now.toISOString(),
+    source: 'Météo-France', sourceUrl: MF_DATASET_URL,
+    comparable: false, priority: 0.75, retained: false, dateKind: 'measurement',
+  };
+}
 
 export function meteoFranceYearUrl(year) {
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new RangeError('Invalid archive year');
@@ -111,6 +128,10 @@ function readArchive(csv, now) {
     if (!header || required.some(name => header.filter(value => value === name).length !== 1)) return empty;
     const columns = Object.fromEntries(header.map((name, index) => [name, index]));
     const latest = new Map();
+    const recent = new Map();
+    const firstDay = new Date(Date.parse(parisDay.format(now) + 'T12:00:00Z') - 6 * 86400000).toISOString().slice(0, 10);
+    // Paris can already be on the next day when the archive timestamp is still UTC.
+    const firstUtcDay = new Date(Date.parse(firstDay + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
     for (const record of records) {
       const quoted = record.includes('"');
       if (!quoted && !stationById.has(stationIdOf(unquotedField(record, columns.geo_id_wmo)))) continue;
@@ -125,26 +146,27 @@ function readArchive(csv, now) {
       const elevation = numberField(row[columns.Altitude]);
       if (!observedAt || metres === null || metres > 15 || elevation === null || elevation <= 0 || elevation > 5000) continue;
       const insertedAt = utcTimestamp(row[columns.insert_time]?.trim(), now);
-      const previous = latest.get(station.slug);
-      if (previous && (previous.observedAt > observedAt ||
-          (previous.observedAt === observedAt && previous.insertedAt && insertedAt && previous.insertedAt > insertedAt))) continue;
-      latest.set(station.slug, {
+      const observation = {
         cm: Math.round(metres * 10000) / 100, elevation, observedAt, insertedAt,
         station: station.station, stationId,
-      });
+      };
+      if (isNewerObservation(latest.get(station.slug), observation)) latest.set(station.slug, observation);
+      if (observedAt.slice(0, 10) < firstUtcDay) continue;
+      const date = parisDay.format(new Date(observedAt));
+      if (date < firstDay) continue;
+      if (!recent.has(station.slug)) recent.set(station.slug, new Map());
+      const observations = recent.get(station.slug);
+      if (isNewerObservation(observations.get(date), observation)) observations.set(date, observation);
     }
     return {
       recognized: true,
       resorts: emptyResorts().map(resort => {
         const row = latest.get(resort.slug);
         if (!row) return resort;
-        const { insertedAt, ...observation } = row;
-        return { ...resort, measurements: [{
-          ...observation, date: parisDay.format(new Date(row.observedAt)),
-          reportedAt: row.observedAt, fetchedAt: now.toISOString(),
-          source: 'Météo-France', sourceUrl: MF_DATASET_URL,
-          comparable: false, priority: 0.75, retained: false, dateKind: 'measurement',
-        }, null] };
+        const history = Array.from(recent.get(resort.slug)?.values() ?? [])
+          .sort((a, b) => a.observedAt.localeCompare(b.observedAt))
+          .map(observation => toMeasurement(observation, now));
+        return { ...resort, measurements: [toMeasurement(row, now), null], history };
       }),
     };
   } catch { return empty; }
@@ -222,9 +244,17 @@ export async function fetchMeteoFrance({ now = new Date(), fetchFn = fetch } = {
       recognized ||= archive.recognized;
       if (!archive.recognized) throw new Error('Unrecognized Météo-France CSV');
       resorts = resorts.map((resort, index) => {
-        const old = resort.measurements[0], incoming = archive.resorts[index].measurements[0];
-        return incoming && (!old || incoming.observedAt > old.observedAt)
-          ? { ...resort, measurements: [incoming, null] } : resort;
+        const discovered = archive.resorts[index];
+        const old = resort.measurements[0], incoming = discovered.measurements[0];
+        const history = new Map(resort.history.map(value => [value.date, value]));
+        for (const value of discovered.history) {
+          if (!history.has(value.date) || history.get(value.date).observedAt < value.observedAt) history.set(value.date, value);
+        }
+        return {
+          ...resort,
+          measurements: incoming && (!old || incoming.observedAt > old.observedAt) ? [incoming, null] : resort.measurements,
+          history: [...history.values()].sort((a, b) => a.date.localeCompare(b.date)),
+        };
       });
       return true;
     } catch (error) {

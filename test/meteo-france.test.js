@@ -44,6 +44,20 @@ test('real archive rows retain the actual station, observation time and centimet
   assert.equal(resorts[3].measurements[1], null, 'an altitude depth without an identified summit is not assigned to Saulire');
 });
 
+test('recent archive history keeps distinct Paris dates and the latest valid observation on each day', () => {
+  const [resort] = parseMeteoFrance(csv([
+    row({ validity_time: '2026-11-27T08:00:00Z', ht_neige: '1' }),
+    row({ validity_time: '2026-11-27T23:15:00Z', ht_neige: '0.21' }),
+    row({ validity_time: '2026-11-28T07:00:00Z', ht_neige: '0.22' }),
+    row({ validity_time: '2026-11-28T05:00:00Z', ht_neige: '0.19' }),
+    row(),
+  ]), NOW);
+  assert.deepEqual(resort.history.map(value => [value.date, value.cm]), [
+    ['2026-11-28', 22], ['2026-12-03', 60],
+  ]);
+  assert.equal(resort.measurements[0].cm, 60);
+});
+
 test('measurement freshness follows validity_time, not ingestion or file production time', () => {
   const resort = parseMeteoFrance(csv([
     row(),

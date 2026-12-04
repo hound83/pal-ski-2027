@@ -18,11 +18,20 @@ test('frontend keeps the overview simple and preserves valid observations throug
   const backup=(cm,date='2026-12-04')=>({cm,date,source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',station:null,elevation:null,comparable:false,retained:false});
   const fixture={date:'2026-12-04',persistence:'durable',resorts:Array.from({length:4},()=>({measurements:[null,null],fresh:[null,null]}))};
   fixture.resorts[0]={measurements:[primary(70),primary(140)],fresh:[0,0],pistes:{open:51,total:75,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/val-thorens',retained:false}};
+  fixture.resorts[0].archiveHistory=[
+    {cm:60,date:'2026-12-03',source:'Météo-France',station:'Val Thorens',elevation:2283},
+    {cm:62,date:'2026-12-04',source:'Météo-France',station:'Val Thorens',elevation:2283},
+  ];
   fixture.resorts[2]={measurements:[backup(20),backup(145)],fresh:[null,null],pistes:{open:0,total:72,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false},lastSnowfall:{date:'2026-11-26',reportDate:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false}};
   ctx.fixture=fixture;
   rejectFetch=false;await vm.runInContext('refresh()',ctx);
   assert.match(node('status').textContent,/^Bijgewerkt/,'Quota failure cannot mask live API success');
   assert.match(node('resorts').innerHTML,/51 \/ 75 pistes open/);
+  const recent=vm.runInContext('historyDetails(data.resorts[0],0)',ctx);
+  assert.match(recent,/Dal · 60 cm · Météo-France/);
+  assert.match(recent,/Dal · 70 cm · Les 3 Vallées/);
+  assert.doesNotMatch(recent,/Dal · 62 cm/,'Archive history only fills missing measurements');
+  assert.match(recent,/history-bar [^"]*reference[^"]*"[^>]+title="[^"]*Historisch gemiddelde/);
   assert.match(node('resorts').innerHTML,/0 \/ 72 pistes open · gesloten/);
   assert.match(node('resorts').innerHTML,/Pistes: onbekend/);
   let meribel=node('resorts').innerHTML.match(/<section class="resort">(?:(?!<section)[\s\S])*?toggle-meribel[\s\S]*?<\/section>/)[0];

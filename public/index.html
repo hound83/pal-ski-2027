@@ -309,10 +309,19 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .history-bars{height:74px;border-bottom:1px solid var(--rule);display:flex;align-items:flex-end;justify-content:center;gap:2px}
 .history-bar{display:block;width:28%;max-width:16px;background:#63bce0}
 .history-bar.top{background:light-dark(#2461a7,#4d92e3)}
+.history-bar.archive,.history-key.archive{
+  background:repeating-linear-gradient(135deg,#63bce0 0 3px,light-dark(#1f6685,#173d52) 3px 5px);
+}
+.history-bar.reference,.history-key.reference{
+  background:transparent;border:1px dashed var(--subtle);
+}
 .history-bar.zero{min-height:2px}
 .history-key{display:inline-block;width:11px;height:7px;margin:0 3px 1px 0;background:#63bce0}
 .history-key.top{background:light-dark(#2461a7,#4d92e3)}
+.history-legend{display:flex;flex-wrap:wrap;gap:3px 10px}
+.history-legend span{white-space:nowrap}
 .history-values summary{cursor:pointer;margin:6px 0}
+.history-values small{display:block;font-size:.85em;color:var(--subtle)}
 @media(max-width:560px){
   :root{--text-heading:22px}
   .card{border-radius:0}
@@ -352,6 +361,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
       </div>
       <div class="content">
         <div id="status" class="status" role="status"></div>
+        <div id="resorts"></div>
         <details id="connections" class="connections">
           <summary>Dalverbindingen</summary>
           <div class="connections-body">
@@ -360,7 +370,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             <p class="small"><a href="https://www.les3vallees.com/en/live/lifts-and-trails-opening" target="_blank" rel="noopener noreferrer">Alle verbindingen en tijden bij Les 3 Vallées ↗</a></p>
           </div>
         </details>
-        <div id="resorts"></div>
         <section class="forecast">
           <h3 id="forecastTitle">Verse sneeuw</h3>
           <div id="forecast" class="forecastgrid"></div>
@@ -461,43 +470,53 @@ function dateOffset(date, offset) {
 }
 function historyDetails(resort, i) {
   const firstDay = dateOffset(report, -6);
+  const place = R[i];
   const saved = Array.isArray(resort.history) ? resort.history : [];
-  const observations = Array.from({ length: 7 }, (_, index) => {
+  const archive = Array.isArray(resort.archiveHistory) ? resort.archiveHistory : [];
+  const current = [0, 1].map(slot => observation(resort, slot, i));
+  const days = Array.from({ length: 7 }, (_, index) => {
     const date = dateOffset(firstDay, index);
     const found = saved.find(entry => entry?.date === date);
-    const measurements = [0, 1].map(slot => {
-      const current = observation(resort, slot, i);
+    const archived = archive.find(value => goodMeasurement(value) && value.date === date && value.source === 'Météo-France');
+    const depths = [0, 1].map(slot => {
       const older = found?.measurements?.[slot];
-      return goodMeasurement(older) && older.date === date ? older : current?.date === date ? current : null;
+      const observed = current[slot]?.date === date ? current[slot]
+        : goodMeasurement(older) && older.date === date ? older : slot === 0 ? archived : null;
+      if (observed) {
+        const height = Number.isFinite(observed.elevation) ? observed.elevation.toLocaleString('nl-NL') + ' m' : '';
+        const label = [observed.source, observed.station, height].filter(Boolean).join(' · ');
+        return { cm: observed.cm, kind: observed.source === 'Météo-France' ? 'archive' : 'measurement', label };
+      }
+      const average = H(place.history[slot], date);
+      return Number.isFinite(average) ? { cm: average, kind: 'reference', label: 'Historisch gemiddelde' } : null;
     });
-    return { date, measurements };
+    return { date, depths };
   });
-  const latest = [0, 1].map(slot => observations.findLast(entry => entry.measurements[slot])?.measurements[slot]);
-  // Compare each altitude with its most recent source and station. A source
-  // change or a missed day leaves an empty position instead of a false trend.
-  const days = observations.map(({ date, measurements }) => ({
-    date, depths: measurements.map((value, slot) => value === latest[slot] || sameStation(value, latest[slot]) ? value?.cm ?? null : null),
-  }));
-  const maximum = Math.max(50, Math.ceil(Math.max(...days.flatMap(entry => entry.depths)) / 50) * 50);
-  const formatDepth = amount => amount == null ? '—' : Math.round(amount) + ' cm';
+  const points = days.flatMap(entry => entry.depths).filter(Boolean);
   const title = '<h3>Sneeuwhoogte afgelopen 7 dagen</h3>';
-  if (!days.some(entry => entry.depths.some(amount => amount != null))) {
+  if (!points.length) {
     return `<section class="resort-history">${title}<p>Nog geen metingen beschikbaar voor de afgelopen week.</p></section>`;
   }
+  const maximum = Math.max(50, Math.ceil(Math.max(...points.map(point => point.cm)) / 50) * 50);
+  const formatDepth = amount => Math.round(amount) + ' cm';
   const chart = days.map(({ date, depths }) => {
-    const bars = depths.map((amount, slot) => amount == null
+    const bars = depths.map((point, slot) => !point
       ? '<span class="history-bar" style="visibility:hidden"></span>'
-      : `<span class="history-bar ${slot ? 'top' : ''} ${amount === 0 ? 'zero' : ''}" style="height:${amount / maximum * 100}%" title="${slot ? 'Top' : 'Dal'}: ${formatDepth(amount)}"></span>`).join('');
+      : `<span class="history-bar ${slot ? 'top' : ''} ${point.kind} ${point.cm === 0 ? 'zero' : ''}" style="height:${point.cm / maximum * 100}%" title="${slot ? 'Top' : 'Dal'} · ${formatDepth(point.cm)} · ${escapeHtml(point.label)}"></span>`).join('');
     return `<div class="history-day"><div class="history-bars">${bars}</div><time datetime="${date}">${Number(date.slice(8))}</time></div>`;
   }).join('');
-  const rows = days.map(({ date, depths }) =>
-    `<tr><td>${fmt(date)}</td><td>${formatDepth(depths[0])}</td><td>${formatDepth(depths[1])}</td></tr>`).join('');
+  const rows = days.map(({ date, depths }) => `<tr><td>${fmt(date)}</td>${depths.map(point =>
+    `<td>${point ? `${formatDepth(point.cm)}<small>${escapeHtml(point.label)}</small>` : '—'}</td>`).join('')}</tr>`).join('');
+  const extraKeys = [
+    { kind: 'archive', label: 'Météo-France' },
+    { kind: 'reference', label: 'Historisch gemiddelde' },
+  ].filter(key => points.some(point => point.kind === key.kind))
+    .map(key => `<span><i class="history-key ${key.kind}" aria-hidden="true"></i> ${key.label}</span>`).join('');
   return `<section class="resort-history">${title}
     <p>${fmt(firstDay)} t/m ${fmt(report)} · schaal 0–${maximum} cm</p>
     <div class="history-chart" aria-hidden="true">${chart}</div>
-    <p><span class="history-key" aria-hidden="true"></span> Dal · <span class="history-key top" aria-hidden="true"></span> Top</p>
-    <p>Lege plek: geen meting van dezelfde bron en meetplek.</p>
-    <details class="history-values"><summary>Meetwaarden per dag</summary>
+    <p class="history-legend"><span><i class="history-key" aria-hidden="true"></i> Dal</span><span><i class="history-key top" aria-hidden="true"></i> Top</span>${extraKeys}</p>
+    <details class="history-values"><summary>Sneeuwhoogtes per dag</summary>
       <table class="daily-table"><thead><tr><th scope="col">Dag</th><th scope="col">Dal</th><th scope="col">Top</th></tr></thead><tbody>${rows}</tbody></table>
     </details>
   </section>`;
