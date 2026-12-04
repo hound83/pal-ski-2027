@@ -1,1 +1,1 @@
-{"name":"pal-ski-2027","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4.0.0"}}
+{"name":"pal-ski-2027","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy","test":"node --test","check":"wrangler deploy --dry-run"},"devDependencies":{"miniflare":"5.20261201.0-beta","wrangler":"^4.0.0"}}

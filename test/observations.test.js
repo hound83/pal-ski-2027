@@ -1,0 +1,156 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mergeStoredReport, applyStoredReport, validDate } from '../src/observations.js';
+
+const today = '2026-12-04';
+const measurement = (overrides = {}) => ({
+  cm: 20, date: today, reportedAt: '2026-12-04T09:02:00.000Z',
+  fetchedAt: '2026-12-04T12:00:00.000Z',
+  source: 'Sneeuwhoogte.nl', sourceUrl: 'https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/m%C3%A9ribel',
+  station: null, elevation: null, comparable: false, priority: 1, retained: false, ...overrides
+});
+const official = (overrides = {}) => measurement({
+  source: 'Les 3 Vallées', sourceUrl: 'https://www.les3vallees.com/en/live/weather/meribel',
+  station: 'Méribel Centre', elevation: 1450, comparable: true, priority: 0, reportedAt: null, ...overrides
+});
+const report = (measurements = [measurement(), measurement({cm:145})], overrides = {}) => [{
+  slug: 'meribel', measurements, fresh: [null, null], forecast: [{date:today,cm:3}],
+  pistes: {open:0,total:72,date:today,reportedAt:'2026-12-04T09:02:00.000Z',
+    source:'Sneeuwhoogte.nl',sourceUrl:measurement().sourceUrl,unit:'pistes',retained:false},
+  lastSnowfall:{date:'2026-11-26',reportDate:today,source:'Sneeuwhoogte.nl',sourceUrl:measurement().sourceUrl,priority:1,retained:false},
+  ...overrides
+}];
+const meribel = state => state.resorts.find(r=>r.slug==='meribel');
+
+test('empty source response retains each measurement with the original date and provenance', () => {
+  const saved = mergeStoredReport(null, report(), today);
+  const failed = report([null,null], {pistes:null,lastSnowfall:null,forecast:null});
+  const [,,result] = applyStoredReport(failed, saved, '2026-12-05');
+  assert.deepEqual(result.depth,[20,145]);
+  assert.equal(result.measurements[0].date,today);
+  assert.equal(result.measurements[0].source,'Sneeuwhoogte.nl');
+  assert.equal(result.measurements[0].retained,true);
+  assert.equal(result.pistes.open,0);
+  assert.equal(result.pistes.retained,true);
+  assert.equal(result.lastSnowfall.date,'2026-11-26');
+  assert.equal(result.lastSnowfall.retained,true);
+  assert.equal(result.forecast,null);
+  assert.deepEqual(result.fresh,[null,null]);
+});
+
+test('partial recovery updates only the new observation and leaves the other measurement dated', () => {
+  const saved = mergeStoredReport(null, report(), today);
+  const live = report([measurement({cm:30,date:'2026-12-05',reportedAt:null}),null],{pistes:null,lastSnowfall:null});
+  const [,,result] = applyStoredReport(live,saved,'2026-12-05');
+  assert.deepEqual(result.depth,[30,145]);
+  assert.deepEqual(result.measurements.map(m=>m.date),['2026-12-05',today]);
+  assert.deepEqual(result.measurements.map(m=>m.retained),[false,true]);
+  assert.equal(result.date,null);
+});
+
+test('newer backup can replace yesterday official; same-day official takes priority', () => {
+  const initial = mergeStoredReport(null,report([official({date:'2026-12-03'}),null]),today);
+  const newer = mergeStoredReport(initial,report([measurement(),null]),today);
+  assert.equal(meribel(newer).measurements[0].source,'Sneeuwhoogte.nl');
+  const recovered = mergeStoredReport(newer,report([official({cm:25}),null]),today);
+  assert.equal(meribel(recovered).measurements[0].cm,25);
+  const fallback = mergeStoredReport(recovered,report([measurement({cm:21}),null]),today);
+  assert.equal(meribel(fallback).measurements[0].source,'Les 3 Vallées');
+});
+
+test('invalid, undated, future and older data never erase or relabel a stored observation', () => {
+  const saved = mergeStoredReport(null,report(),today);
+  for (const bad of [
+    measurement({cm:null}), measurement({cm:NaN}), measurement({cm:-1}), measurement({cm:2001}),
+    measurement({date:'2026-02-31'}), measurement({date:'2026-12-05'}),
+    measurement({date:null}), measurement({date:'2026-12-03'}),
+    measurement({sourceUrl:'javascript:alert(1)'})
+  ]) {
+    const next = mergeStoredReport(saved,report([bad,null]),today);
+    assert.deepEqual(meribel(next).measurements,meribel(saved).measurements);
+  }
+  assert.equal(validDate('2026-02-29',today),false);
+  assert.equal(validDate('2024-02-29',today),true);
+});
+
+test('genuine zero measurements replace older snow while missing values do not', () => {
+  const saved = mergeStoredReport(null,report(),today);
+  const next = mergeStoredReport(saved,report([measurement({cm:0,reportedAt:'2026-12-04T11:00:00.000Z'}),null]),today);
+  assert.equal(meribel(next).measurements[0].cm,0);
+  assert.equal(meribel(next).measurements[1].cm,145);
+});
+
+test('an older same-day source timestamp cannot roll back a correction', () => {
+  const saved = mergeStoredReport(null,report([measurement({cm:30,reportedAt:'2026-12-04T11:00:00.000Z'}),null]),today);
+  const next = mergeStoredReport(saved,report([measurement({cm:20,fetchedAt:'2026-12-04T13:00:00.000Z'}),null]),today);
+  assert.equal(meribel(next).measurements[0].cm,30);
+});
+
+test('unchanged observations are not rewritten solely because they were fetched again', () => {
+  const saved = mergeStoredReport(null,report(),today);
+  const again = mergeStoredReport(saved,report([measurement({fetchedAt:'2026-12-04T14:00:00.000Z'}),measurement({cm:145,fetchedAt:'2026-12-04T14:00:00.000Z'})]),today);
+  assert.deepEqual(again,saved);
+});
+
+test('invalid piste ratios and impossible snowfall dates cannot overwrite good reports', () => {
+  const saved = mergeStoredReport(null,report(),today);
+  const live=report([null,null],{
+    pistes:{...report()[0].pistes,open:90,total:72},
+    lastSnowfall:{...report()[0].lastSnowfall,date:'2026-12-05'}
+  });
+  const result=meribel(mergeStoredReport(saved,live,today));
+  assert.deepEqual(result.pistes,meribel(saved).pistes);
+  assert.deepEqual(result.lastSnowfall,meribel(saved).lastSnowfall);
+});
+
+test('retained depths never reuse fresh snow or persist forecast predictions', () => {
+  const saved=mergeStoredReport(null,report([official({cm:40}),null],{fresh:[5,0]}),today);
+  assert.equal('forecast' in meribel(saved),false);
+  assert.equal('fresh' in meribel(saved),false);
+  const [,,result]=applyStoredReport(report([null,null],{fresh:[5,0],forecast:null}),saved,today);
+  assert.equal(result.measurements[0].retained,true);
+  assert.deepEqual(result.fresh,[null,null]);
+});
+
+test('yesterday measurements are shared through server history, with independent station dates', () => {
+  const first = report([measurement({cm:15,date:'2026-12-03',reportedAt:null}),measurement({cm:130,date:'2026-12-03',reportedAt:null})]);
+  const saved = mergeStoredReport(null,first,today);
+  const current = report([measurement({cm:20}),measurement({cm:145})]);
+  const merged = mergeStoredReport(saved,current,today);
+  const [,,result] = applyStoredReport(current,merged,today);
+  assert.deepEqual(result.previousMeasurements.map(m=>m.cm),[15,130]);
+  assert.deepEqual(result.previousMeasurements.map(m=>m.date),['2026-12-03','2026-12-03']);
+  assert.deepEqual(result.depth,[20,145]);
+});
+
+test('daily history is bounded while an older last-valid observation stays available', () => {
+  let state;
+  for (let d=1;d<=12;d++) {
+    const date='2026-12-'+String(d).padStart(2,'0');
+    state=mergeStoredReport(state,report([measurement({cm:d,date,reportedAt:null}),null]),date);
+  }
+  assert.equal(Object.keys(meribel(state).dailyMeasurements).length,8);
+  assert.equal(meribel(state).dailyMeasurements['2026-12-04'],undefined);
+  const later=mergeStoredReport(state,[],'2026-12-25');
+  assert.deepEqual(meribel(later).dailyMeasurements,{});
+  assert.equal(meribel(later).measurements[0].cm,12);
+  assert.equal(meribel(later).measurements[0].date,'2026-12-12');
+});
+
+test('lift and descent state remains dated on failure while 24h snowfall is never reused', () => {
+  const live=report();
+  live[0].lifts={...live[0].pistes,open:0,total:43,unit:'liften'};
+  live[0].descent={date:today,status:'closed',source:'Sneeuwhoogte.nl',sourceUrl:measurement().sourceUrl};
+  live[0].snow24h={date:today,cm:0,source:'Sneeuwhoogte.nl',sourceUrl:measurement().sourceUrl,kind:'no-recent-snowfall'};
+  const saved=mergeStoredReport(null,live,today);
+  assert.equal('snow24h' in meribel(saved),false);
+  const [,,fresh]=applyStoredReport(live,saved,today);
+  assert.equal(fresh.snow24h.cm,0);
+  const [,,failed]=applyStoredReport([],saved,'2026-12-05');
+  assert.equal(failed.lifts.open,0);
+  assert.equal(failed.lifts.date,today);
+  assert.equal(failed.lifts.retained,true);
+  assert.equal(failed.descent.status,'closed');
+  assert.equal(failed.descent.retained,true);
+  assert.equal(failed.snow24h,null);
+});
