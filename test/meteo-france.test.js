@@ -46,14 +46,15 @@ test('real archive rows retain the actual station, observation time and centimet
 
 test('recent archive history keeps distinct Paris dates and the latest valid observation on each day', () => {
   const [resort] = parseMeteoFrance(csv([
-    row({ validity_time: '2026-11-27T08:00:00Z', ht_neige: '1' }),
+    row({ validity_time: '2026-11-20T08:00:00Z', ht_neige: '1' }),
+    row({ validity_time: '2026-11-20T23:15:00Z', ht_neige: '0.18' }),
     row({ validity_time: '2026-11-27T23:15:00Z', ht_neige: '0.21' }),
     row({ validity_time: '2026-11-28T07:00:00Z', ht_neige: '0.22' }),
     row({ validity_time: '2026-11-28T05:00:00Z', ht_neige: '0.19' }),
     row(),
   ]), NOW);
   assert.deepEqual(resort.history.map(value => [value.date, value.cm]), [
-    ['2026-11-28', 22], ['2026-12-03', 60],
+    ['2026-11-21', 18], ['2026-11-28', 22], ['2026-12-03', 60],
   ]);
   assert.equal(resort.measurements[0].cm, 60);
 });

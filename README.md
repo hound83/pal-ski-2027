@@ -46,7 +46,7 @@ Historic anchors use SNO's three-season monthly figures and Powder Edition / SAF
 
 ## Saved observations and refresh
 
-A SQLite-backed Cloudflare Durable Object stores the last valid measurement for each height, its original source/date, and eight days of daily observations for yesterday's trend. Piste/lift/descent status and last-snowfall reports are also retained with their dates. Forecasts and 24-hour amounts are never restored from an old depth record.
+A SQLite-backed Cloudflare Durable Object stores the last valid measurement for each height and a rolling fourteen days of dated observations for the chart and yesterday's trend. Verified Météo-France archive rows can fill valley history without replacing the current report. The initial chart also has a fixed set of historical averages for gaps from November 21 through December 4, 2026. These averages stay separate from observations and never fill new dates. Piste/lift/descent status and last-snowfall reports are also retained with their dates. Forecasts and 24-hour amounts are never restored from an old depth record.
 
 The checked initial observations fill gaps in storage without replacing newer reports. They contain no forecast or rolling 24-hour amount. Once live data arrives, it takes precedence according to its date and source.
 

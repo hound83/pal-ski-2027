@@ -287,9 +287,10 @@ test('a missing storage binding still serves dated captured observations without
 test('one Météo-France archive supplies four fallback valleys and survives a runtime restart', { timeout: 60000 }, async () => {
   const persistPath = await mkdtemp(join(tmpdir(), 'pal-ski-mf-'));
   const observedAt = new Date(Date.now() - 1000).toISOString();
+  const pastAt = new Date(Date.parse(observedAt) - 10 * 86400000).toISOString();
   const archive = 'geo_id_wmo;Altitude;validity_time;ht_neige\n' + [
     ['7918', 2283, 0.60], ['7889', 1800, 0.23], ['7892', 1700, 0.26], ['7893', 1780, 0.46],
-  ].map(([id, elevation, metres]) => `${id};${elevation};${observedAt};${metres}`).join('\n') + '\n';
+  ].map(([id, elevation, metres]) => `${id};${elevation};${observedAt};${metres}\n${id};${elevation};${pastAt};${metres + 0.1}`).join('\n') + '\n';
   let archiveRequests = 0, failed = false, runtime;
   const upstream = async request => {
     const url = new URL(request.url);
@@ -327,6 +328,10 @@ test('one Météo-France archive supplies four fallback valleys and survives a r
       assert.equal(resort.measurements[0].retained, true);
       assert.equal(resort.sourceStatus.meteoFrance.status, 'unavailable');
       assert.equal(resort.snow24h, null);
+      assert.deepEqual(resort.archiveHistory, []);
+      const historicalValley = resort.history.find(entry => entry.measurements[0]?.observedAt === pastAt)?.measurements[0];
+      assert.ok(historicalValley, 'the ten-day-old archive reading survived the source outage and restart');
+      assert.equal(historicalValley.cm, resort.measurements[0].cm + 10);
     }
   } finally {
     if (runtime) await runtime.dispose();

@@ -126,22 +126,22 @@ test('yesterday measurements are shared through server history, with independent
   assert.deepEqual(result.depth,[20,145]);
 });
 
-test('daily history is bounded while an older last-valid observation stays available', () => {
+test('daily history keeps fourteen days while an older last-valid observation stays available', () => {
   let state;
-  for (let d=1;d<=12;d++) {
+  for (let d=1;d<=18;d++) {
     const date='2026-12-'+String(d).padStart(2,'0');
     state=mergeStoredReport(state,report([measurement({cm:d,date,reportedAt:null}),null]),date);
   }
-  assert.equal(Object.keys(meribel(state).dailyMeasurements).length,8);
+  assert.equal(Object.keys(meribel(state).dailyMeasurements).length,14);
   assert.equal(meribel(state).dailyMeasurements['2026-12-04'],undefined);
-  const [,,publicHistory] = applyStoredReport([], state, '2026-12-12');
-  assert.equal(publicHistory.history.length, 7);
-  assert.equal(publicHistory.history[0].date, '2026-12-06');
-  assert.equal(publicHistory.history.at(-1).measurements[0].cm, 12);
-  const later=mergeStoredReport(state,[],'2026-12-25');
+  const [,,publicHistory] = applyStoredReport([], state, '2026-12-18');
+  assert.equal(publicHistory.history.length, 14);
+  assert.equal(publicHistory.history[0].date, '2026-12-05');
+  assert.equal(publicHistory.history.at(-1).measurements[0].cm, 18);
+  const later=mergeStoredReport(state,[],'2027-01-03');
   assert.deepEqual(meribel(later).dailyMeasurements,{});
-  assert.equal(meribel(later).measurements[0].cm,12);
-  assert.equal(meribel(later).measurements[0].date,'2026-12-12');
+  assert.equal(meribel(later).measurements[0].cm,18);
+  assert.equal(meribel(later).measurements[0].date,'2026-12-18');
 });
 
 test('lift and descent state remains dated on failure while 24h snowfall is never reused', () => {

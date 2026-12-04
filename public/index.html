@@ -303,11 +303,29 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .daily-table th:first-child,.daily-table td:first-child{text-align:left}
 .daily-table th{font-weight:var(--weight-emphasis)}
 .daily-table tr:last-child td{border-bottom:0}
-.resort-history{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule);max-width:470px}
-.history-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0}
+.resort-history{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
+.history-chart{
+  --plot-height:clamp(150px,27vw,210px);
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr);
+  column-gap:8px;
+  margin:12px 0 8px;
+}
+.history-axis,.history-grid-lines{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  height:var(--plot-height);
+}
+.history-axis{font-size:12px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.history-axis span{height:0;transform:translateY(-.5em)}
+.history-days{position:relative;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.history-grid-lines{position:absolute;inset:0 0 auto;pointer-events:none}
+.history-grid-lines span{border-top:1px solid var(--rule)}
 .history-day{text-align:center;font-size:var(--text-support);font-variant-numeric:tabular-nums}
-.history-bars{height:74px;border-bottom:1px solid var(--rule);display:flex;align-items:flex-end;justify-content:center;gap:2px}
-.history-bar{display:block;width:28%;max-width:16px;background:#63bce0}
+.history-day time{display:block;padding-top:3px}
+.history-bars{height:var(--plot-height);display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.history-bar{position:relative;display:block;width:40%;max-width:23px;background:#63bce0}
 .history-bar.top{background:light-dark(#2461a7,#4d92e3)}
 .history-bar.archive,.history-key.archive{
   background:repeating-linear-gradient(135deg,#63bce0 0 3px,light-dark(#1f6685,#173d52) 3px 5px);
@@ -335,6 +353,13 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .snow-resort,.snow-resort+.snow-period{min-height:0}
   .legend label{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:4px}
   .legend i{margin:0 3px}
+  .history-chart{column-gap:5px}
+  .history-days{gap:2px}
+  .history-day time{font-size:11px}
+  .history-bars{gap:1px}
+}
+@media(max-width:360px){
+  .history-day.history-day-between time{visibility:hidden}
 }
 @media(prefers-color-scheme:dark){
   body{background:#0b1520}
@@ -468,13 +493,25 @@ function countsDetails(p){return goodPistes(p)?`${p.open} van ${p.total} open ·
 function dateOffset(date, offset) {
   return new Date((day(date) + offset) * 864e5).toISOString().slice(0, 10);
 }
+const historyDays = 14;
+const initialHistoryDate = '2026-11-21';
+// Fixed set of historical averages, by day [valley, summit] through 4 December.
+// For November Méribel valley the initial chart uses SNO's 5 cm average, without
+// changing the projection's own historical curve.
+const initialHistory = {
+  'val-thorens': [[21,61],[23,63],[25,65],[27,68],[29,70],[31,72],[32,75],[34,77],[36,79],[38,82],[40,84],[42,86],[44,88],[45,91]],
+  'les-menuires': [[13,34],[14,37],[16,39],[17,41],[18,43],[19,46],[20,48],[22,50],[23,52],[24,55],[25,57],[26,59],[28,61],[29,63]],
+  meribel: [[5,38],[5,40],[5,42],[5,44],[5,46],[5,48],[5,50],[5,52],[5,54],[5,56],[15,57],[15,59],[15,61],[15,63]],
+  courchevel: [[14,38],[15,40],[17,42],[18,44],[19,46],[21,48],[22,50],[23,52],[25,54],[26,57],[27,59],[29,61],[30,63],[31,65]],
+};
+
 function historyDetails(resort, i) {
-  const firstDay = dateOffset(report, -6);
+  const firstDay = dateOffset(report, 1 - historyDays);
   const place = R[i];
   const saved = Array.isArray(resort.history) ? resort.history : [];
   const archive = Array.isArray(resort.archiveHistory) ? resort.archiveHistory : [];
   const current = [0, 1].map(slot => observation(resort, slot, i));
-  const days = Array.from({ length: 7 }, (_, index) => {
+  const days = Array.from({ length: historyDays }, (_, index) => {
     const date = dateOffset(firstDay, index);
     const found = saved.find(entry => entry?.date === date);
     const archived = archive.find(value => goodMeasurement(value) && value.date === date && value.source === 'Météo-France');
@@ -487,23 +524,26 @@ function historyDetails(resort, i) {
         const label = [observed.source, observed.station, height].filter(Boolean).join(' · ');
         return { cm: observed.cm, kind: observed.source === 'Météo-France' ? 'archive' : 'measurement', label };
       }
-      const average = H(place.history[slot], date);
+      const average = initialHistory[place.slug]?.[day(date) - day(initialHistoryDate)]?.[slot];
       return Number.isFinite(average) ? { cm: average, kind: 'reference', label: 'Historisch gemiddelde' } : null;
     });
     return { date, depths };
   });
   const points = days.flatMap(entry => entry.depths).filter(Boolean);
-  const title = '<h3>Sneeuwhoogte afgelopen 7 dagen</h3>';
+  const title = `<h3>Sneeuwhoogte afgelopen ${historyDays} dagen</h3>`;
   if (!points.length) {
-    return `<section class="resort-history">${title}<p>Nog geen metingen beschikbaar voor de afgelopen week.</p></section>`;
+    return `<section class="resort-history">${title}<p>Nog geen metingen beschikbaar voor deze periode.</p></section>`;
   }
-  const maximum = Math.max(50, Math.ceil(Math.max(...points.map(point => point.cm)) / 50) * 50);
+  const tickStep = Math.max(10, Math.ceil(Math.max(...points.map(point => point.cm)) / 40) * 10);
+  const ticks = [4, 3, 2, 1, 0].map(tick => tick * tickStep);
+  const maximum = ticks[0];
   const formatDepth = amount => Math.round(amount) + ' cm';
-  const chart = days.map(({ date, depths }) => {
+  const columns = days.map(({ date, depths }, index) => {
     const bars = depths.map((point, slot) => !point
       ? '<span class="history-bar" style="visibility:hidden"></span>'
       : `<span class="history-bar ${slot ? 'top' : ''} ${point.kind} ${point.cm === 0 ? 'zero' : ''}" style="height:${point.cm / maximum * 100}%" title="${slot ? 'Top' : 'Dal'} · ${formatDepth(point.cm)} · ${escapeHtml(point.label)}"></span>`).join('');
-    return `<div class="history-day"><div class="history-bars">${bars}</div><time datetime="${date}">${Number(date.slice(8))}</time></div>`;
+    const hideOnNarrow = index % 2 !== 0 && index < historyDays - 1;
+    return `<div class="history-day${hideOnNarrow ? ' history-day-between' : ''}"><div class="history-bars">${bars}</div><time datetime="${date}">${Number(date.slice(8))}</time></div>`;
   }).join('');
   const rows = days.map(({ date, depths }) => `<tr><td>${fmt(date)}</td>${depths.map(point =>
     `<td>${point ? `${formatDepth(point.cm)}<small>${escapeHtml(point.label)}</small>` : '—'}</td>`).join('')}</tr>`).join('');
@@ -513,8 +553,11 @@ function historyDetails(resort, i) {
   ].filter(key => points.some(point => point.kind === key.kind))
     .map(key => `<span><i class="history-key ${key.kind}" aria-hidden="true"></i> ${key.label}</span>`).join('');
   return `<section class="resort-history">${title}
-    <p>${fmt(firstDay)} t/m ${fmt(report)} · schaal 0–${maximum} cm</p>
-    <div class="history-chart" aria-hidden="true">${chart}</div>
+    <p>${fmt(firstDay)} t/m ${fmt(report)} · cm</p>
+    <div class="history-chart" aria-hidden="true">
+      <div class="history-axis">${ticks.map(value => `<span>${value}</span>`).join('')}</div>
+      <div class="history-days"><div class="history-grid-lines">${ticks.map(() => '<span></span>').join('')}</div>${columns}</div>
+    </div>
     <p class="history-legend"><span><i class="history-key" aria-hidden="true"></i> Dal</span><span><i class="history-key top" aria-hidden="true"></i> Top</span>${extraKeys}</p>
     <details class="history-values"><summary>Sneeuwhoogtes per dag</summary>
       <table class="daily-table"><thead><tr><th scope="col">Dag</th><th scope="col">Dal</th><th scope="col">Top</th></tr></thead><tbody>${rows}</tbody></table>

@@ -32,6 +32,10 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(recent,/Dal · 70 cm · Les 3 Vallées/);
   assert.doesNotMatch(recent,/Dal · 62 cm/,'Archive history only fills missing measurements');
   assert.match(recent,/history-bar [^"]*reference[^"]*"[^>]+title="[^"]*Historisch gemiddelde/);
+  assert.equal((recent.match(/class="history-day[ "]/g)||[]).length,14);
+  assert.doesNotMatch(recent,/visibility:hidden/,'Initial gaps are filled across the 14-day view');
+  const nextDay=vm.runInContext("report='2026-12-05'; const nextHistory=historyDetails(data.resorts[0],0); report='2026-12-04'; nextHistory",ctx);
+  assert.match(nextDay,/5 december<\/td><td>—<\/td><td>—<\/td>/,'Starting data must not fill future gaps');
   assert.match(node('resorts').innerHTML,/0 \/ 72 pistes open · gesloten/);
   assert.match(node('resorts').innerHTML,/Pistes: onbekend/);
   let meribel=node('resorts').innerHTML.match(/<section class="resort">(?:(?!<section)[\s\S])*?toggle-meribel[\s\S]*?<\/section>/)[0];

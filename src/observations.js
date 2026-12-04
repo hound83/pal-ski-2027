@@ -1,5 +1,6 @@
 // Only source observations are retained. Forecasts and demo data never enter this store.
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const HISTORY_DAYS = 14;
 const SLUGS = ['val-thorens', 'les-menuires', 'meribel', 'courchevel'];
 const METEO_FRANCE_STATIONS = {
   'val-thorens': '07918', 'les-menuires': '07889', meribel: '07892', courchevel: '07893',
@@ -12,6 +13,10 @@ export function validDate(value, today) {
   if (typeof value !== 'string' || !DAY.test(value)) return false;
   const parsed = new Date(value + 'T12:00:00Z');
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value <= today;
+}
+
+export function firstHistoryDay(today) {
+  return new Date(Date.parse(today + 'T12:00:00Z') - (HISTORY_DAYS - 1) * 86400000).toISOString().slice(0, 10);
 }
 
 function provenance(value, resortSlug = null) {
@@ -75,7 +80,7 @@ const validLifts = (value, today, slug) => validCounts(value, today, 'liften', s
 const validDescent = (value, today) => provenance(value) && validDate(value.date, today) && ['open', 'closed'].includes(value.status);
 
 function dailyHistory(previous, current, today, slug, preserveExisting) {
-  const firstDay = new Date(Date.parse(today + 'T12:00:00Z') - 7 * 86400000).toISOString().slice(0, 10);
+  const firstDay = firstHistoryDay(today);
   const days = {};
   const add = (value, slot) => {
     if (!validMeasurement(value, today, slug) || value.date < firstDay) return;
@@ -87,6 +92,13 @@ function dailyHistory(previous, current, today, slug, preserveExisting) {
     pair.forEach((value, slot) => { if (slot < 2 && value?.date === date) add(value, slot); });
   }
   previous?.measurements?.forEach(add);
+  // Archive rows are dated valley readings. Retain them in the history without
+  // promoting them to the latest observation or assigning them to the summit.
+  if (Array.isArray(current?.archiveHistory)) {
+    for (const value of current.archiveHistory) {
+      if (value?.source === 'Météo-France') add(value, 0);
+    }
+  }
   current?.measurements?.forEach(add);
   return Object.fromEntries(Object.entries(days).sort(([a], [b]) => a.localeCompare(b)));
 }
@@ -160,15 +172,12 @@ export function applyStoredReport(live, saved, today) {
       equivalent(measurements[i], current.measurements?.[i]) && Number.isFinite(current.fresh?.[i]) ? current.fresh[i] : null);
     const dates = measurements.filter(Boolean).map(m => m.date);
     const yesterday = new Date(Date.parse(today + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
-    const firstHistoryDay = new Date(Date.parse(today + 'T12:00:00Z') - 6 * 86400000).toISOString().slice(0, 10);
     return {
       ...current,
       slug: record.slug,
       measurements,
       previousMeasurements: record.dailyMeasurements[yesterday] || [null, null],
-      history: Object.entries(record.dailyMeasurements)
-        .filter(([date]) => date >= firstHistoryDay)
-        .map(([date, measurements]) => ({ date, measurements })),
+      history: Object.entries(record.dailyMeasurements).map(([date, measurements]) => ({ date, measurements })),
       depth: measurements.map(m => m?.cm ?? null),
       date: dates.length && dates.every(date => date === dates[0]) ? dates[0] : null,
       fresh,

@@ -1,5 +1,7 @@
 // Public partner-station observations, published by Météo-France under Open Licence 2.0.
 // validity_time is the actual observation; reference_time is only file production.
+import { firstHistoryDay } from './observations.js';
+
 export const MF_DATASET_URL = 'https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique';
 export const MF_STATIONS = Object.freeze({
   'val-thorens': Object.freeze({ id: '07918', station: 'Val Thorens', elevation: 2283 }),
@@ -129,7 +131,7 @@ function readArchive(csv, now) {
     const columns = Object.fromEntries(header.map((name, index) => [name, index]));
     const latest = new Map();
     const recent = new Map();
-    const firstDay = new Date(Date.parse(parisDay.format(now) + 'T12:00:00Z') - 6 * 86400000).toISOString().slice(0, 10);
+    const firstDay = firstHistoryDay(parisDay.format(now));
     // Paris can already be on the next day when the archive timestamp is still UTC.
     const firstUtcDay = new Date(Date.parse(firstDay + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
     for (const record of records) {
@@ -263,9 +265,11 @@ export async function fetchMeteoFrance({ now = new Date(), fetchFn = fetch } = {
     }
   };
   const mayReadPrevious = await retrieve(year);
-  // January's new annual file can be absent or incomplete. At most one previous
-  // archive is read; an access denial is not retried through another URL.
-  if (now.getUTCMonth() === 0 && mayReadPrevious && resorts.some(resort => !resort.measurements[0]) && Date.now() < deadline) {
+  // Read at most one previous file when January observations are missing or
+  // the history window spans both files. Do not retry an access denial.
+  const crossesNewYear = firstHistoryDay(parisDay.format(now)).slice(0, 4) < String(year);
+  if (now.getUTCMonth() === 0 && mayReadPrevious &&
+    (crossesNewYear || resorts.some(resort => !resort.measurements[0])) && Date.now() < deadline) {
     await retrieve(year - 1);
   }
   const observations = resorts.map(resort => resort.measurements[0]).filter(Boolean);
