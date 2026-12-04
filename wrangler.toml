@@ -1,0 +1,7 @@
+name = "pal-ski-2027"
+main = "src/worker.js"
+compatibility_date = "2026-12-04"
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
