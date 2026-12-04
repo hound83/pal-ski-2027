@@ -94,6 +94,7 @@ button.primary{background:#176381;color:#fff}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* Compact conditions with expandable village details. */
+.resort{cursor:pointer}
 .resort-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .resort-title h2{margin:0;min-width:0}
 .resort-title h2:before{display:none}
@@ -178,6 +179,10 @@ function show(){const d=$('target').value||defaultDate(),s=data||(isPreview?norm
 }
 previous=readSaved('snow-previous');data=isPreview?null:readSaved('snow-current');setup();show();
 async function refresh(){if(loading)return;loading=true;$('status').textContent='Sneeuwgegevens en pistes ophalen…';try{const res=await fetch('/api/report',{cache:'no-store'});if(!res.ok)throw Error('API niet beschikbaar');const raw=await res.json(),next=normalizeReport(raw);if(!next||!validDate(raw.date)||raw.date!==report)throw Error('Ongeldig of verlopen antwoord');if(data&&data.date!==next.date){previous=data;saveLocal('snow-previous',previous)}data=mergeLocal(next,data);saveLocal('snow-current',data);const retained=data.resorts.some(x=>x.measurements.some(m=>m&&(m.retained||m.date!==report)));$('status').textContent='Bijgewerkt · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(retained?' · * laatst bekende meting':'')+(data.persistence==='unavailable'?' · centrale opslag tijdelijk niet bereikbaar':'');}catch(e){if(data)data=normalizeReport(data,true);$('status').textContent=data?'Live bron niet bereikbaar · laatst opgeslagen gegevens met hun oorspronkelijke meetdatum.':'Live bron niet bereikbaar · nog geen metingen opgeslagen.';}finally{loading=false;show()}}
+$('resorts').addEventListener('click',event=>{
+  if(event.target.closest('a,button,input,select,textarea,summary,label'))return;
+  event.target.closest('.resort')?.querySelector('.resort-toggle')?.click();
+});
 ['target','hist','orange','red'].forEach(id=>$(id).addEventListener('change',show));$('reset').onclick=()=>{$('target').value=defaultDate();show()};$('refresh').onclick=refresh;$('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Link gekopieerd'}}catch{prompt('Kopieer deze link',location.href)}};
 if(isPreview){$('status').textContent='Lokale demonstratie · 4 december 2026 · publiceer de Worker voor live gegevens.'}else refresh();
 setInterval(()=>{const now=iso();if(!isPreview&&now!==report){report=now;setup()}if(!isPreview)refresh()},30*60*1000);
