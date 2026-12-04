@@ -26,7 +26,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   ctx.fixture=fixture;
   rejectFetch=false;await vm.runInContext('refresh()',ctx);
   assert.match(node('status').textContent,/^Bijgewerkt/,'Quota failure cannot mask live API success');
-  assert.match(node('resorts').innerHTML,/51 \/ 75 pistes open/);
+  assert.match(node('resorts').innerHTML,/aria-label="51 van 75 pistes open"/);
   const recent=vm.runInContext('historyDetails(data.resorts[0],0)',ctx);
   assert.match(recent,/Dal · 60 cm · Météo-France/);
   assert.match(recent,/Dal · 70 cm · Les 3 Vallées/);
@@ -36,7 +36,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.doesNotMatch(recent,/visibility:hidden/,'Initial gaps are filled across the 14-day view');
   const nextDay=vm.runInContext("report='2026-12-05'; const nextHistory=historyDetails(data.resorts[0],0); report='2026-12-04'; nextHistory",ctx);
   assert.match(nextDay,/5 december<\/td><td>—<\/td><td>—<\/td>/,'Starting data must not fill future gaps');
-  assert.match(node('resorts').innerHTML,/0 \/ 72 pistes open · gesloten/);
+  assert.match(node('resorts').innerHTML,/aria-label="0 van 72 pistes gesloten"/);
   assert.match(node('resorts').innerHTML,/Pistes: onbekend/);
   let meribel=node('resorts').innerHTML.match(/<section class="resort" data-resort="meribel">[\s\S]*?<\/section>/)[0];
   assert.match(meribel,/<strong>20<\/strong>/);
@@ -58,7 +58,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   await vm.runInContext('refresh()',ctx);
   assert.match(node('resorts').innerHTML,/title="5 cm meer dan gisteren"/);
   assert.match(node('resorts').innerHTML,/title="5 cm minder dan gisteren"/);
-  assert.match(node('resorts').innerHTML,/<dt>Liften<\/dt><dd>0 van 43 open/);
+  assert.match(node('resorts').innerHTML,/<dt>Liften<\/dt><dd><span class="count-ratio" style="--count-digits:2"><span>0<\/span><span class="count-separator"> van <\/span><span>43<\/span><\/span> open/);
   assert.match(node('resorts').innerHTML,/<dt>Dalafdaling<\/dt><dd>Gesloten/);
   for (const slug of ['val-thorens','les-menuires','meribel','courchevel']) {
     assert.match(node('resorts').innerHTML,new RegExp('https://www\\.les3vallees\\.com/en/live/webcams/'+slug));
@@ -115,10 +115,36 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(vm.runInContext('pastSnow(data.resorts[2],2).value',ctx),'—','Depth does not invent a rolling24h total');
   ctx.eveningPistes={open:63,total:84,date:'2026-12-04',operatingDate:'2026-12-05',period:'plan',source:'Lumiplan',
     byColour:{green:{open:11,total:12},blue:{open:29,total:35},red:{open:20,total:29},black:{open:3,total:8}}};
-  const badge=vm.runInContext('pisteBadge(eveningPistes)',ctx);
-  assert.match(badge,/Morgen gepland[\s\S]*63 \/ 84 pistes/);
+  const badge=vm.runInContext('pisteBadge(eveningPistes,operationDigits(data.resorts))',ctx);
+  assert.match(badge,/Morgen gepland[\s\S]*aria-label="63 van 84 pistes gepland"/);
   assert.match(badge,/Groen: 11 van 12/);
   assert.match(badge,/Zwart: 3 van 8/);
   assert.match(vm.runInContext("report='2026-12-05'; const label=operationDayLabel(eveningPistes); report='2026-12-04'; label",ctx),/^Vandaag$/);
+  ctx.catalogue = [12, 9, 24, 103].map(green => ({
+    pistes: { date: fixture.date, open: 1, total: green + 45, byColour: {
+      green: { open: 1, total: green }, blue: { open: 0, total: 25 },
+      red: { open: 0, total: 12 }, black: { open: 0, total: 8 },
+    } },
+    lifts: { date: fixture.date, open: 1, total: 9 },
+  }));
+  const digits=vm.runInContext('operationDigits(catalogue)',ctx);
+  assert.deepEqual({...digits},{pistes:3,lifts:1,green:3,blue:2,red:2,black:1});
+  assert.equal(vm.runInContext('operationDigits([...catalogue.slice(0,3), {}]).green',ctx),2);
+  assert.equal(node('scale-dal').textContent,'DAL · 0–150 cm');
+  assert.equal(node('scale-top').textContent,'TOP · 0–230 cm');
+  const barWidths=()=>Array.from(node('resorts').innerHTML.matchAll(/class="fill" style="width:([\d.]+)%/g),match=>Number(match[1]));
+  assert.ok(Math.abs(barWidths()[0] - 70 / 150 * 100) < 0.001);
+  assert.ok(Math.abs(barWidths()[1] - 140 / 230 * 100) < 0.001);
+  assert.ok(Math.abs(barWidths()[4] - 49 / 150 * 100) < 0.001);
+  const widths=barWidths();
+  node('red').checked=false;
+  vm.runInContext('show()',ctx);
+  assert.equal(node('scale-dal').textContent,'DAL · 0–150 cm');
+  assert.equal(node('scale-top').textContent,'TOP · 0–230 cm');
+  assert.deepEqual(barWidths(),widths,'Toggling a marker keeps the scale and fills fixed');
+  node('target').value='2026-12-20';
+  vm.runInContext('show()',ctx);
+  assert.notEqual(node('scale-dal').textContent,'DAL · 0–150 cm');
+  assert.notEqual(node('scale-top').textContent,'TOP · 0–230 cm');
   const beacon=html.match(/data-cf-beacon='([^']+)'/g);assert.equal(beacon.length,1);assert.match(beacon[0],/dad22e4923274ec2b9f8192950dab283/);
 });

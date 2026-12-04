@@ -230,13 +230,22 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 }
 .resort-toggle{font-weight:inherit}
 .resort-title{align-items:center}
+.resort-title h2{flex:1 1 8.5rem}
 .pair{grid-template-rows:repeat(4,auto);row-gap:0}
 .pair>div{display:grid;grid-row:1 / span 4;grid-template-rows:subgrid}
-.piste-badge{max-width:100%;margin-left:auto;font-size:var(--text-support);font-weight:400;white-space:normal}
-.piste-summary{display:flex;justify-content:flex-end;align-items:baseline;gap:3px 7px;flex-wrap:wrap}
+.snow-scales{grid-template-rows:auto;padding-top:5px;font-size:var(--text-support);color:var(--subtle)}
+.piste-badge{
+  flex:0 0 min(100%,var(--piste-badge-width,14rem));
+  margin-left:auto;font-size:var(--text-support);font-weight:400;white-space:normal;
+}
+.piste-summary{display:flex;justify-content:space-between;align-items:baseline;gap:3px 6px;flex-wrap:wrap}
 .piste-period{font-size:12px;font-weight:var(--weight-emphasis)}
-.piste-levels{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px 9px;margin-top:3px}
+.piste-count{margin-left:auto;white-space:nowrap}
+.piste-levels{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 7px;margin-top:3px}
 .piste-level{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.count-ratio{display:inline-flex;white-space:nowrap;font-variant-numeric:tabular-nums}
+.count-ratio>span:first-child,.count-ratio>span:last-child{inline-size:calc(var(--count-digits) * 1ch);text-align:right}
+.count-ratio .count-separator{white-space:pre}
 .piste-dot{width:8px;height:8px;border-radius:50%;border:1px solid transparent;flex-shrink:0}
 .piste-dot.green{background:light-dark(#337b3b,#72c777)}
 .piste-dot.blue{background:light-dark(#235fbc,#77adff)}
@@ -365,8 +374,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .bulletin-bar{padding:0 12px}
   .bulletin-links{column-gap:12px}
   #resorts .resort:has(.resort-toggle[aria-expanded="true"])::before{left:-7px}
-  .piste-badge{margin-left:0}
-  .piste-summary,.piste-levels{justify-content:flex-start}
   .forecastgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .snow-resort,.snow-resort+.snow-period{min-height:0}
   .legend label{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:4px}
@@ -403,6 +410,10 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
       </div>
       <div class="content">
         <div id="status" class="status" role="status"></div>
+        <div class="snow-scales pair">
+          <span id="scale-dal"></span>
+          <span id="scale-top"></span>
+        </div>
         <div id="resorts"></div>
         <details id="connections" class="connections">
           <summary>Dalverbindingen</summary>
@@ -438,7 +449,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                 <h3>Sneeuwcijfers</h3>
                 <p>Actuele sneeuwhoogte in cm (<span class="h">gemiddeld rond vandaag</span> / <span class="o">gemiddeld rond gekozen datum</span> / <span class="p">projectie</span>).</p>
                 <p id="history-note">De gemiddelden komen uit eerdere seizoenen.</p>
-                <p id="scale"></p>
                 <p><strong>Trend sinds gisteren</strong> · <span class="up">↑ stijging</span> · — gelijk · <span class="down">↓ daling</span></p>
               </section>
               <section>
@@ -536,32 +546,51 @@ function operationDayLabel(counts) {
   if (counts.period === 'plan' && operatingDate === dateOffset(report, 1)) return 'Morgen gepland';
   return 'Laatst bekend · ' + dateText(operatingDate);
 }
-function pisteBadge(p) {
-  if (!goodPistes(p)) return '<span class="piste-badge unknown">Pistes: onbekend</span>';
-  const label = operationDayLabel(p);
-  const planned = p.period === 'plan';
-  const availability = planned ? (label === 'Morgen gepland' ? '' : ' gepland') : ' open';
-  const count = `${p.open} / ${p.total} pistes${availability}${p.open === 0 && !planned ? ' · gesloten' : ''}`;
-  const groups = pisteColours.map(([colour, name]) => ({ colour, name, ...p.byColour?.[colour] }));
+function pisteGroups(p) {
+  const groups = pisteColours.map(([colour, name]) => ({ ...p.byColour?.[colour], colour, name }));
   const validGroups = groups.every(group => Number.isInteger(group.open) && Number.isInteger(group.total) &&
     group.open >= 0 && group.total >= group.open)
     && groups.reduce((sum, group) => sum + group.open, 0) === p.open
     && groups.reduce((sum, group) => sum + group.total, 0) === p.total;
-  const dots = validGroups ? groups.map(({ colour, name, open, total }) =>
-    `<span class="piste-level" role="img" aria-label="${name}: ${open} van ${total}" title="${name}: ${open} van ${total}"><i class="piste-dot ${colour}" aria-hidden="true"></i>${open}/${total}</span>`).join('') : '';
+  return validGroups ? groups : [];
+}
+function operationDigits(resorts) {
+  const capacities = resorts.map(({ pistes, lifts }) => ({
+    pistes: goodPistes(pistes) ? pistes.total : null,
+    lifts: goodPistes(lifts) ? lifts.total : null,
+    ...Object.fromEntries(goodPistes(pistes) ? pisteGroups(pistes).map(group => [group.colour, group.total]) : []),
+  }));
+  // Keep the catalogue's digit widths when some resorts do not report counts.
+  const fallback = { pistes: 3, lifts: 2, green: 2, blue: 2, red: 2, black: 2 };
+  return Object.fromEntries(Object.entries(fallback).map(([category, digits]) => {
+    const totals = capacities.map(resort => resort[category]);
+    const minimum = totals.every(Number.isInteger) ? 1 : digits;
+    return [category, Math.max(minimum, String(Math.max(0, ...totals.filter(Number.isInteger))).length)];
+  }));
+}
+function countRatio(open, total, digits, separator) {
+  return `<span class="count-ratio" style="--count-digits:${digits}"><span>${open}</span><span class="count-separator">${separator}</span><span>${total}</span></span>`;
+}
+function pisteBadge(p, digits) {
+  if (!goodPistes(p)) return '<span class="piste-badge unknown">Pistes: onbekend</span>';
+  const label = operationDayLabel(p);
+  const availability = p.period === 'plan' ? 'gepland' : p.open === 0 ? 'gesloten' : 'open';
+  const count = countRatio(p.open, p.total, digits.pistes, ' / ');
+  const dots = pisteGroups(p).map(({ colour, name, open, total }) =>
+    `<span class="piste-level" role="img" aria-label="${name}: ${open} van ${total}" title="${name}: ${open} van ${total}"><i class="piste-dot ${colour}" aria-hidden="true"></i>${countRatio(open, total, digits[colour], '/')}</span>`).join('');
   const tone = p.retained || label.startsWith('Laatst bekend') ? 'saved' : p.open === 0 ? 'closed' : '';
   return `<div class="piste-badge ${tone}" title="${escapeHtml((p.source || 'Bron')+' · '+dateText(p.date)+reportedTime(p))}">
-    <div class="piste-summary"><span class="piste-period">${escapeHtml(label)}</span><span>${count}</span></div>
+    <div class="piste-summary"><span class="piste-period">${escapeHtml(label)}</span><span class="piste-count" role="img" aria-label="${p.open} van ${p.total} pistes ${availability}">${count} pistes</span></div>
     ${dots ? `<div class="piste-levels">${dots}</div>` : ''}
   </div>`;
 }
 function altitudeText(m,i,j){const r=R[i],known=Number.isFinite(m?.elevation)&&m.elevation>0&&m.elevation<6000;if(known){const summit=j?(m.comparable===true?r.mountain:m.station?.replace(/\s*\([^)]*\)\s*$/,'')):'';return m.elevation.toLocaleString('nl-NL')+' m'+(summit?' = '+summit:'')}if(m?.comparable===true)return r.heights[j].toLocaleString('nl-NL')+' m'+(j?' = '+r.mountain:'');return i===2?'ca. '+(Math.round(r.heights[j]/50)*50).toLocaleString('nl-NL')+' m':''}
 function measurementDetails(m){if(!m)return 'Geen meting beschikbaar';const place=m.station?escapeHtml(m.station)+(Number.isFinite(m.elevation)?' ('+m.elevation.toLocaleString('nl-NL')+' m)':'')+' · ':'';return `${Math.round(m.cm)} cm · ${place}${m.retained?'laatst bekend · ':''}${m.dateKind==='bulletin'?'bulletin ':''}${escapeHtml(dateText(m.date)+reportedTime(m))} · ${sourceLink(m)}`}
-function countsDetails(p) {
+function countsDetails(p, digits) {
   if (!goodPistes(p)) return 'Geen actuele opgave';
   const label = operationDayLabel(p);
   const status = label === 'Morgen gepland' ? '' : p.period === 'plan' ? ' gepland' : ' open';
-  return `${p.open} van ${p.total}${status} · ${escapeHtml(label)} · ${p.retained ? 'laatst bekende opgave ' : 'opgave '}${escapeHtml(dateText(p.date)+reportedTime(p))} · ${sourceLink(p)}`;
+  return `${countRatio(p.open, p.total, digits, ' van ')}${status} · ${escapeHtml(label)} · ${p.retained ? 'laatst bekende opgave ' : 'opgave '}${escapeHtml(dateText(p.date)+reportedTime(p))} · ${sourceLink(p)}`;
 }
 function dateOffset(date, offset) {
   return new Date((day(date) + offset) * 864e5).toISOString().slice(0, 10);
@@ -727,13 +756,72 @@ async function loadConnections() {
     status.textContent = 'Geen actuele verbindingsstatus beschikbaar. Bekijk de officiële opgave hieronder.';
   } finally { connectionsBusy = false; }
 }
-function resortDetails(x,i){const last=x.lastSnowfall,snow=x.snow24h,descent=x.descent,webcam=safeUrl(R[i].webcam);const descentText=goodDescent(descent)?`${descent.status==='open'?'Open':'Gesloten'}${descent.retained||descent.date!==report?' · laatst bekend '+escapeHtml(dateText(descent.date)):''} · ${sourceLink(descent)}`:'Onbekend';const snowfall=goodSnowfall(last)?`${escapeHtml(dateText(last.date))} · ${sourceLink(last)}${last.retained||last.reportDate!==report?' (opgave '+escapeHtml(dateText(last.reportDate))+')':''}`:'Geen datum beschikbaar';return `<dl><dt>Laatste sneeuwval</dt><dd>${snowfall}</dd><dt>Sneeuwhoogte dal</dt><dd>${measurementDetails(observation(x,0,i))}</dd><dt>Sneeuwhoogte top</dt><dd>${measurementDetails(observation(x,1,i))}</dd>${goodSnow24h(snow)&&snow.date===report&&!snow.retained?`<dt>Laatste 24 uur</dt><dd>${Math.round(snow.cm)} cm · ${sourceLink(snow)}</dd>`:''}${x.pistes?.scope||x.lifts?.scope?`<dt>Skigebied</dt><dd>${escapeHtml(x.pistes?.scope||x.lifts?.scope)}</dd>`:''}<dt>Pistes</dt><dd>${countsDetails(x.pistes)}</dd><dt>Liften</dt><dd>${countsDetails(x.lifts)}</dd><dt>Dalafdaling</dt><dd>${descentText}</dd>${webcam?`<dt>Webcams</dt><dd><a href="${escapeHtml(webcam)}" target="_blank" rel="noopener noreferrer">Bekijk de webcams</a></dd>`:''}</dl>`}
+function resortDetails(x,i,digits){const last=x.lastSnowfall,snow=x.snow24h,descent=x.descent,webcam=safeUrl(R[i].webcam);const descentText=goodDescent(descent)?`${descent.status==='open'?'Open':'Gesloten'}${descent.retained||descent.date!==report?' · laatst bekend '+escapeHtml(dateText(descent.date)):''} · ${sourceLink(descent)}`:'Onbekend';const snowfall=goodSnowfall(last)?`${escapeHtml(dateText(last.date))} · ${sourceLink(last)}${last.retained||last.reportDate!==report?' (opgave '+escapeHtml(dateText(last.reportDate))+')':''}`:'Geen datum beschikbaar';return `<dl><dt>Laatste sneeuwval</dt><dd>${snowfall}</dd><dt>Sneeuwhoogte dal</dt><dd>${measurementDetails(observation(x,0,i))}</dd><dt>Sneeuwhoogte top</dt><dd>${measurementDetails(observation(x,1,i))}</dd>${goodSnow24h(snow)&&snow.date===report&&!snow.retained?`<dt>Laatste 24 uur</dt><dd>${Math.round(snow.cm)} cm · ${sourceLink(snow)}</dd>`:''}${x.pistes?.scope||x.lifts?.scope?`<dt>Skigebied</dt><dd>${escapeHtml(x.pistes?.scope||x.lifts?.scope)}</dd>`:''}<dt>Pistes</dt><dd>${countsDetails(x.pistes,digits.pistes)}</dd><dt>Liften</dt><dd>${countsDetails(x.lifts,digits.lifts)}</dd><dt>Dalafdaling</dt><dd>${descentText}</dd>${webcam?`<dt>Webcams</dt><dd><a href="${escapeHtml(webcam)}" target="_blank" rel="noopener noreferrer">Bekijk de webcams</a></dd>`:''}</dl>`}
 
-function show(){const d=$('target').value||defaultDate(),s=data||(isPreview?normalizeReport(snapshot):emptyReport());let scale=300;
-  R.forEach((r,i)=>{for(let j=0;j<2;j++){const m=observation(s.resorts[i],j,i),a=m?.cm;scale=Math.max(scale,a||0);for(let n=day(report);n<=day(end);n++){const dd=new Date(n*864e5).toISOString().slice(0,10);scale=Math.max(scale,H(r.history[j],dd)||0,P(r,j,a,dd,projectionValid(m,i))||0)}}});
-  scale=Math.ceil(scale/50)*50;const showP=report<=ret,n=v=>Number.isFinite(v)?Math.round(v):'—',pct=v=>Math.max(0,Math.min(100,v/scale*100));
-  $('subtitle').textContent=fmt(report)+' '+report.slice(0,4)+' · '+(report<=trip?'Nog '+(day(trip)-day(report))+' dagen tot vertrek':report<=ret?'Reisperiode':'Reis afgelopen');$('olabel').textContent=$('rlabel').textContent=fmt(d);$('scale').textContent='Schaal 0–'+scale+' cm';
-  $('resorts').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},prev=previous?.resorts?.[i],opened=expandedResorts.has(r.slug);return `<section class="resort" data-resort="${r.slug}"><div class="resort-title"><h2><button class="resort-toggle" id="toggle-${r.slug}" aria-expanded="${opened}" aria-controls="details-${r.slug}" title="Extra informatie over ${r.name}">${r.name}</button></h2>${pisteBadge(x.pistes)}</div><div class="pair">${[0,1].map(j=>{const m=observation(x,j,i),a=m?.cm??null,stale=m&&!currentMeasurement(m),h=H(r.history[j],report),o=showP?H(r.history[j],d):null,p=showP?P(r,j,a,d,projectionValid(m,i)):null;const delta=trendDelta(m,x,j,i,prev),tr=delta==null?'':delta>0?'↑':delta<0?'↓':'—',trendTitle=delta===0?'Gelijk aan gisteren':Math.abs(delta)+' cm '+(delta>0?'meer':'minder')+' dan gisteren';const altitude=altitudeText(m,i,j);return `<div class="${j?'top':''}"><div class="alt"><b>${j?'TOP':'DAL'}</b>${altitude?' · '+escapeHtml(altitude):''}</div><div class="numbers"><span><strong>${n(a)}${stale?'*':''}</strong>${tr?` <b class="${delta>0?'up':delta<0?'down':'neutral'}" title="${trendTitle}" aria-label="${trendTitle}">${tr}</b>`:''}</span><span class="historical-values">(<span class="h ${$('hist').checked?'':'muted'}">${n(h)}</span>${showP?` / <span class="o ${$('orange').checked?'':'muted'}">${n(o)}</span> / <span class="p ${$('red').checked?'':'muted'}">${n(p)}</span>`:''})</span></div><div class="bar" aria-label="Sneeuwhoogte ${n(a)} cm${stale?', laatst bekende meting':''}"><div class="fill" style="width:${pct(a||0)}%;opacity:${stale?.5:1}"></div>${[[h,'hist','yellow'],[o,'orange','orange'],[p,'red','red']].map(([v,k,c])=>v!=null&&$(k).checked?`<span class="mark ${c}" style="left:${pct(v)}%"></span>`:'').join('')}</div>${stale?`<small class="measurement-note">* ${m.dateKind==='bulletin'?'Laatste opgave':'Laatst gemeten'} ${escapeHtml(dateText(m.date))}</small>`:''}</div>`}).join('')}</div><div class="resort-extra" id="details-${r.slug}"${opened?'':' hidden'}>${resortDetails(x,i)}${historyDetails(x,i)}</div></section>`}).join('');
+function snowBarValues(resort, measurement, slot, resortIndex, target, showProjection) {
+  const actual = measurement?.cm ?? null;
+  const historical = H(resort.history[slot], report);
+  const targetHistory = showProjection ? H(resort.history[slot], target) : null;
+  const projection = showProjection ? P(resort, slot, actual, target, projectionValid(measurement, resortIndex)) : null;
+  return [actual, historical, targetHistory, projection].map(value => Number.isFinite(value) ? Math.round(value) : null);
+}
+
+function renderSnowBar(values, measurement, scale, slot, resortIndex, current, previousResort, showProjection) {
+  const [actual, historical, targetHistory, projection] = values;
+  const stale = measurement && !currentMeasurement(measurement);
+  const delta = trendDelta(measurement,current,slot,resortIndex,previousResort);
+  const trend = delta == null ? '' : delta > 0 ? '↑' : delta < 0 ? '↓' : '—';
+  const trendTitle = delta === 0 ? 'Gelijk aan gisteren' : Math.abs(delta) + ' cm ' + (delta > 0 ? 'meer' : 'minder') + ' dan gisteren';
+  const trendClass = delta > 0 ? 'up' : delta < 0 ? 'down' : 'neutral';
+  const altitude = altitudeText(measurement,resortIndex,slot);
+  const percent = value => value / scale * 100;
+  const markers = [[historical,'hist','yellow'],[targetHistory,'orange','orange'],[projection,'red','red']];
+  return `<div class="${slot ? 'top' : ''}">
+    <div class="alt"><b>${slot ? 'TOP' : 'DAL'}</b>${altitude ? ' · ' + escapeHtml(altitude) : ''}</div>
+    <div class="numbers">
+      <span><strong>${actual ?? '—'}${stale ? '*' : ''}</strong>${trend ? ` <b class="${trendClass}" title="${trendTitle}" aria-label="${trendTitle}">${trend}</b>` : ''}</span>
+      <span class="historical-values">(<span class="h ${$('hist').checked ? '' : 'muted'}">${historical ?? '—'}</span>${showProjection ? ` / <span class="o ${$('orange').checked ? '' : 'muted'}">${targetHistory ?? '—'}</span> / <span class="p ${$('red').checked ? '' : 'muted'}">${projection ?? '—'}</span>` : ''})</span>
+    </div>
+    <div class="bar" aria-label="Sneeuwhoogte ${actual ?? '—'} cm${stale ? ', laatst bekende meting' : ''}">
+      <div class="fill" style="width:${percent(actual ?? 0)}%;opacity:${stale ? .5 : 1}"></div>
+      ${markers.map(([value, input, colour]) => value !== null && $(input).checked
+        ? `<span class="mark ${colour}" style="left:${percent(value)}%"></span>` : '').join('')}
+    </div>
+    ${stale ? `<small class="measurement-note">* ${measurement.dateKind === 'bulletin' ? 'Laatste opgave' : 'Laatst gemeten'} ${escapeHtml(dateText(measurement.date))}</small>` : ''}
+  </div>`;
+}
+
+function show() {
+  const target = $('target').value || defaultDate();
+  const s = data || (isPreview ? normalizeReport(snapshot) : emptyReport());
+  const showProjection = report <= ret;
+  const levels = [0, 1];
+  const measurements = R.map((_, i) => levels.map(slot => observation(s.resorts[i], slot, i)));
+  const values = R.map((resort, i) => levels.map(slot => snowBarValues(resort, measurements[i][slot], slot, i, target, showProjection)));
+  const scales = levels.map(slot => 5 + Math.max(0, ...values.flatMap(resort => resort[slot])));
+  const digits = operationDigits(s.resorts);
+  const colourDigits = pisteColours.reduce((sum, [colour]) => sum + digits[colour], 0);
+  const extraDigits = Math.max(0, digits.pistes - 3, colourDigits - 8);
+
+  $('subtitle').textContent=fmt(report)+' '+report.slice(0,4)+' · '+(report<=trip?'Nog '+(day(trip)-day(report))+' dagen tot vertrek':report<=ret?'Reisperiode':'Reis afgelopen');
+  $('olabel').textContent = $('rlabel').textContent = fmt(target);
+  $('scale-dal').textContent = 'DAL · 0–' + scales[0] + ' cm';
+  $('scale-top').textContent = 'TOP · 0–' + scales[1] + ' cm';
+  $('resorts').setAttribute('style', `--piste-badge-width:${14 + extraDigits}rem`);
+  $('resorts').innerHTML = R.map((resort, i) => {
+    const current = s.resorts[i] || {};
+    const previousResort = previous?.resorts?.[i];
+    const opened = expandedResorts.has(resort.slug);
+    return `<section class="resort" data-resort="${resort.slug}">
+      <div class="resort-title">
+        <h2><button class="resort-toggle" id="toggle-${resort.slug}" aria-expanded="${opened}" aria-controls="details-${resort.slug}" title="Extra informatie over ${resort.name}">${resort.name}</button></h2>
+        ${pisteBadge(current.pistes, digits)}
+      </div>
+      <div class="pair">${levels.map(slot => renderSnowBar(values[i][slot], measurements[i][slot],
+        scales[slot], slot, i, current, previousResort, showProjection)).join('')}</div>
+      <div class="resort-extra" id="details-${resort.slug}"${opened ? '' : ' hidden'}>${resortDetails(current,i,digits)}${historyDetails(current,i)}</div>
+    </section>`;
+  }).join('');
   R.forEach(r=>{$('toggle-'+r.slug).onclick=()=>{const opened=!expandedResorts.has(r.slug);if(opened)expandedResorts.add(r.slug);else expandedResorts.delete(r.slug);$('toggle-'+r.slug).setAttribute('aria-expanded',String(opened));$('details-'+r.slug).hidden=!opened;}});
   showForecast(s.resorts);
   const resortSources=R.map(r=>`<a href="https://www.les3vallees.com/en/live/weather/${r.slug}" target="_blank" rel="noopener">${r.name}</a>`);
