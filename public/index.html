@@ -216,7 +216,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   content:"";
   position:absolute;
   inset:0 auto 0 -12px;
-  width:3px;
+  width:5px;
   background:var(--resort-accent);
 }
 .resort[data-resort="val-thorens"]{--resort-accent:light-dark(#087da9,#83d4f4)}
@@ -324,10 +324,14 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 [role="tabpanel"][hidden]{display:none}
 .food-panel section{padding:10px 0 18px;border-bottom:1px solid var(--rule)}
 .food-panel h2{margin:4px 0 10px;font-size:var(--text-heading)}
+.food-group{margin:0;border-top:1px solid var(--rule)}
+.food-group summary{padding:9px 0;cursor:pointer;font-size:var(--text-base);font-weight:var(--weight-emphasis)}
 .food-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;margin:0;padding:0;list-style:none}
+.food-group .food-list{padding-bottom:10px}
 .food-list li{padding:10px 12px;border:1px solid var(--rule);border-radius:5px;background:var(--snow)}
 .food-list a{font-size:var(--text-base);font-weight:var(--weight-emphasis)}
 .food-list p{margin:4px 0 0;color:var(--subtle);font-size:var(--text-support)}
+.food-list .food-place{color:inherit}
 .food-panel>p{margin:13px 0 2px}
 .forecast-toggle{margin-top:5px;font-size:var(--text-support);padding:4px 7px;min-height:36px}
 .forecast-toggle[aria-expanded=true]{outline:1px solid var(--ridge)}
@@ -489,31 +493,99 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
       <div class="content food-panel" id="panel-food" role="tabpanel" aria-labelledby="tab-food" hidden>
         <section>
           <h2>Eten in het dorp</h2>
-          <ul class="food-list">
-            <li><a href="https://www.valthorens.com/restaurant/restaurant-la-fondue-hotel-le-val-thorens/" target="_blank" rel="noopener">La Fondue</a><p>Fondue, raclette en tartiflette om te delen. Aan Place de l’Église.</p></li>
-            <li><a href="https://www.valthorens.com/restaurant/bar-restaurant-la-maison/" target="_blank" rel="noopener">La Maison</a><p>Brasserie en pizza’s bij Galerie Caron. ’s Avonds ook streekgerechten.</p></li>
-            <li><a href="https://www.valthorens.com/restaurant/restaurant-le-chaudron-magique/" target="_blank" rel="noopener">Le Chaudron Magique</a><p>Pizza’s en Savoyaardse gerechten aan Rue du Soleil, bij halte Montana.</p></li>
-          </ul>
+          <details class="food-group" open>
+            <summary>Savoyaards &amp; kaasgerechten</summary>
+            <ul class="food-list">
+              <li><a href="https://www.beaumier.com/fr/proprietes/hotel-le-val-thorens/gastronomie/" target="_blank" rel="noopener">La Fondue</a><p class="food-place">Place de l’Église</p><p>Fondue, raclette en tartiflette om te delen.</p></li>
+              <li><a href="https://la-cabane-valthorens.fr/" target="_blank" rel="noopener">La Cabane</a><p class="food-place">Rue des Balcons</p><p>Fondue, raclette en steengrill in een houten chalet.</p></li>
+              <li><a href="https://www.les3vallees.com/fr/news/nouveautes-domaine-skiable" target="_blank" rel="noopener">Le Bouchon Alpin</a><p class="food-place">Rue des Balcons</p><p>Lyonese bistrokeuken en Savoyaardse specialiteiten.</p></li>
+              <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Le+Vieux+Chalet+Val+Thorens" target="_blank" rel="noopener" title="Bekijk op de kaart">Le Vieux Chalet</a><p class="food-place">Rue du Soleil</p><p>Savoyaardse klassiekers zoals raclette en berthoud met Abondance-kaas.</p></li>
+            </ul>
+          </details>
+          <details class="food-group">
+            <summary>Brasserie, pizza &amp; grill</summary>
+            <ul class="food-list">
+              <li><a href="https://la-maison-valthorens.fr/" target="_blank" rel="noopener">La Maison</a><p class="food-place">Galerie Caron</p><p>Brasserie en pizza’s overdag, streekgerechten in de avond.</p></li>
+              <li><a href="https://www.lerendezvousvalthorens.com/" target="_blank" rel="noopener">Le Rendez-Vous</a><p class="food-place">Rue du Soleil · bij Castor en Pollux</p><p>Italiaanse en mediterrane gerechten, met een terras aan de piste.</p></li>
+              <li><a href="https://www.restaurant-lechaudronmagique-valthorens.com/en" target="_blank" rel="noopener">Le Chaudron Magique</a><p class="food-place">Rue du Soleil · halte Montana</p><p>Pizza’s en Savoyaardse gerechten.</p></li>
+              <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Club+72+Val+Thorens" target="_blank" rel="noopener" title="Bekijk op de kaart">Club 72</a><p class="food-place">Rue de Gébroulaz</p><p>Steakhouse met Aubrac-rundvlees, cocktails en een vegetarisch hoofdgerecht.</p></li>
+            </ul>
+          </details>
+          <details class="food-group">
+            <summary>Ontbijt, koffie &amp; snelle hap</summary>
+            <ul class="food-list">
+              <li><a href="https://zigzagcafe.fr/" target="_blank" rel="noopener">Zig Zag Café</a><p class="food-place">Rue de Caron</p><p>Specialty coffee, bagels en huisgemaakt gebak.</p></li>
+              <li><a href="https://laboulangeriedevaltho.fr/" target="_blank" rel="noopener">La Boulangerie de Val Tho</a><p class="food-place">Galerie Caron</p><p>Brood en zoete broodjes voor het ontbijt.</p></li>
+              <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Le+Comptoir+des+Saints+P%C3%A8res+Val+Thorens" target="_blank" rel="noopener" title="Bekijk op de kaart">Le Comptoir des Saints Pères</a><p class="food-place">Galerie Péclet</p><p>Crêperie en theesalon.</p></li>
+            </ul>
+          </details>
+          <details class="food-group">
+            <summary>Uitgebreid tafelen</summary>
+            <ul class="food-list">
+              <li><a href="https://www.hotelpashmina.com/en/eating-out-val-thorens-restaurant/les-explorateurs-en/" target="_blank" rel="noopener">Les Explorateurs</a><p class="food-place">Hôtel Pashmina · Rue des Dalles</p><p>Gastronomisch diner met producten uit de bergen.</p></li>
+              <li><a href="https://etincelles.com/en/restaurant/diamant-noir-restaurant/" target="_blank" rel="noopener">Le Diamant Noir</a><p class="food-place">Hôtel Koh-I Nor · Rue de Gébroulaz</p><p>Gastronomisch diner. Volgens het hotel deze winter tot en met 2 april.</p></li>
+            </ul>
+          </details>
         </section>
         <section>
           <h2>Lunch op de piste</h2>
-          <ul class="food-list">
-            <li><a href="https://www.valthorens.com/restaurant/le-chalet-de-la-marine/" target="_blank" rel="noopener">Chalet de la Marine</a><p>Restaurant en snelle bistro bij Cascades, aan de blauwe Dalles of Tête Ronde.</p></li>
-            <li><a href="https://www.valthorens.com/restaurant/chalet-des-2-lacs/" target="_blank" rel="noopener">Chalet des 2 Lacs</a><p>Bergbistro met terras aan de groene Traversée des 2 Lacs.</p></li>
-            <li><a href="https://www.valthorens.com/restaurant/les-aiguilles-de-peclet/" target="_blank" rel="noopener">Les Aiguilles de Péclet</a><p>Lunch of een snelle snack boven aan Funitel Péclet. Ook te bereiken als voetganger.</p></li>
-            <li><a href="https://www.valthorens.com/en/restaurant/restaurant-chez-pepe-nicolas/" target="_blank" rel="noopener">Chez Pépé Nicolas</a><p>Streekkeuken tussen Val Thorens en Les Menuires. Ook bereikbaar met de pendelbus via La Chasse.</p></li>
-          </ul>
+          <details class="food-group" open>
+            <summary>Val Thorens</summary>
+            <ul class="food-list">
+              <li><a href="https://www.chaletmarine.com/" target="_blank" rel="noopener">Chalet de la Marine</a><p class="food-place">Cascades · blauwe Dalles of Tête Ronde</p><p>Restaurant en een bistro voor een snellere lunch.</p></li>
+              <li><a href="https://www.chalet2lacs.com/" target="_blank" rel="noopener">Chalet des 2 Lacs</a><p class="food-place">2 Lacs · groene Traversée des 2 Lacs</p><p>Bergbistro met terras.</p></li>
+              <li><a href="https://lesaiguillesdepeclet.com/fr/" target="_blank" rel="noopener">Les Aiguilles de Péclet</a><p class="food-place">Bij het bergstation van Funitel Péclet</p><p>Lunch of een snelle snack. Ook bereikbaar als voetganger.</p></li>
+              <li><a href="https://lamoutiere.fr/" target="_blank" rel="noopener">Chalet de la Moutière</a><p class="food-place">Sector Moutière · via Moutière of 2 Lacs</p><p>Chalet met terras voor een lunchpauze.</p></li>
+              <li><a href="https://www.caronrestaurant.com/" target="_blank" rel="noopener">Chalet de Caron</a><p class="food-place">Bij de gondels Cairn en Caron</p><p>Zelfbediening onderaan de piste.</p></li>
+              <li><a href="https://www.caron3200.com/caron-3200-5-espaces-a-decouvrir/restaurant/" target="_blank" rel="noopener">Caron 3200</a><p class="food-place">Top van Cime Caron</p><p>Restaurant, snackbar en dakterras. Ook bereikbaar vanuit Orelle.</p></li>
+            </ul>
+          </details>
+          <details class="food-group">
+            <summary>Orelle</summary>
+            <ul class="food-list">
+              <li><a href="https://www.orelle.net/fiche/pratique/restaurants/309197" target="_blank" rel="noopener">Chalet Chinal-Donat</a><p class="food-place">Plan Bouchet · bij de gondel Orelle</p><p>Bergrestaurant met een beschut terras op het zuiden.</p></li>
+            </ul>
+          </details>
+          <details class="food-group">
+            <summary>Les Menuires &amp; Saint-Martin</summary>
+            <ul class="food-list">
+              <li><a href="https://www.chezpepenicolas.com/" target="_blank" rel="noopener">Chez Pépé Nicolas</a><p class="food-place">Tussen Val Thorens en Les Menuires · piste La Chasse</p><p>Streekkeuken. Ook bereikbaar met de pendelbus via halte La Chasse.</p></li>
+              <li><a href="https://lesmenuires.com/fr/le-2800" target="_blank" rel="noopener">Le 2800</a><p class="food-place">Top van Pointe de la Masse</p><p>Lunch boven aan de gondel, met panoramaterras.</p></li>
+              <li><a href="https://lesmenuires.com/fr/roc-seven" target="_blank" rel="noopener">Roc Seven</a><p class="food-place">Bergstation Roc 1</p><p>Italiaans geïnspireerde lunch met terras.</p></li>
+              <li><a href="https://lesmenuires.com/fr/le-mont-de-la-chambre-2" target="_blank" rel="noopener">Le Mont de la Chambre</a><p class="food-place">Boven aan de stoeltjeslift Mont de la Chambre</p><p>Bergrestaurant op de route tussen de skigebieden.</p></li>
+              <li><a href="https://st-martin-belleville.com/fr/le-corbeleys" target="_blank" rel="noopener">Le Corbeleys</a><p class="food-place">Bergstation Saint-Martin 1</p><p>Lunch in een bergchalet, ook bereikbaar per gondel als voetganger.</p></li>
+            </ul>
+          </details>
+          <details class="food-group">
+            <summary>Méribel &amp; Mottaret</summary>
+            <ul class="food-list">
+              <li><a href="https://www.meribel.net/apidae/le-plan-des-mains/" target="_blank" rel="noopener">Le Plan des Mains</a><p class="food-place">Mottaret · Mont Vallon</p><p>Restaurant en snelle lunch, met terrassen op het zuiden.</p></li>
+              <li><a href="https://www.meribel.net/apidae/chalet-tonia/" target="_blank" rel="noopener">Chalet Tonia</a><p class="food-place">Mottaret · Combes of piste Dahu</p><p>Huisgemaakte seizoensgerechten en een snackbar.</p></li>
+              <li><a href="https://la-sittelle-restaurant-meribel-mottaret.eatbu.com/?lang=fr" target="_blank" rel="noopener">La Sittelle</a><p class="food-place">Mottaret · sector Plattières</p><p>Streekgerechten boven, burgers en panini’s op de verdieping aan de piste.</p></li>
+              <li><a href="https://www.maya-altitude.com/" target="_blank" rel="noopener">Maya Altitude</a><p class="food-place">Top van Tougnète</p><p>Lunch, een fonduebar en een groot terras. Vanuit Méribel via Tougnète 1 en 2.</p></li>
+              <li><a href="https://www.meribel.net/apidae/restaurant-le-monchu-meribel/" target="_blank" rel="noopener">Le Monchu</a><p class="food-place">Méribel · groene Rhodos of blauwe Marmotte</p><p>Bistro, terras en een foodtruck voor een snelle hap.</p></li>
+            </ul>
+          </details>
+          <details class="food-group">
+            <summary>Courchevel &amp; La Tania</summary>
+            <ul class="food-list">
+              <li><a href="https://courchevel.com/fr/a/le-panoramic-7226499/" target="_blank" rel="noopener">Le Panoramic</a><p class="food-place">Top van La Saulire</p><p>Bergrestaurant op de overgang naar de Méribel-vallei.</p></li>
+              <li><a href="https://courchevel.com/fr/a/la-cave-des-creux-5071872/" target="_blank" rel="noopener">La Cave des Creux</a><p class="food-place">Sector Altiport · piste Cave des Creux</p><p>Brasserie en terras op het zuiden.</p></li>
+              <li><a href="https://courchevel.com/fr/a/le-1928-178195/" target="_blank" rel="noopener">Le 1928</a><p class="food-place">Bergstation Dou des Lanches</p><p>Streekgerechten en vis, met een terras.</p></li>
+              <li><a href="https://courchevel.com/fr/a/le-bouc-blanc-178188/" target="_blank" rel="noopener">Le Bouc Blanc</a><p class="food-place">Bergstation gondel La Tania</p><p>Traditionele lunch en Savoyaardse gerechten.</p></li>
+            </ul>
+          </details>
         </section>
         <section>
           <h2>Après-ski &amp; uitgaan</h2>
           <ul class="food-list">
-            <li><a href="https://www.valthorens.com/equipement/la-folie-douce-val-thorens/" target="_blank" rel="noopener">La Folie Douce</a><p>Shows, dj’s en après-ski op het terras bij de blauwe Plein Sud.</p></li>
-            <li><a href="https://www.valthorens.com/equipement/bar-le-360/" target="_blank" rel="noopener">Bar Le 360</a><p>Après-ski bij Les Chalets du Thorens. Ook te voet bereikbaar via het 2 Lacs-pad.</p></li>
+            <li><a href="https://www.lafoliedouce.com/fr/val-thorens-apres-ski-clubbing.html" target="_blank" rel="noopener">La Folie Douce</a><p>Shows, dj’s en après-ski op het terras bij de blauwe Plein Sud.</p></li>
+            <li><a href="https://360valthorens.com/" target="_blank" rel="noopener">Bar Le 360</a><p>Après-ski bij Les Chalets du Thorens. Ook te voet bereikbaar via het 2 Lacs-pad.</p></li>
             <li><a href="https://www.thefrogvt.com/" target="_blank" rel="noopener">The Frog</a><p>Britse pub met pubgerechten, sport op scherm en op sommige avonden livemuziek.</p></li>
-            <li><a href="https://www.malaysia-valthorens.com/" target="_blank" rel="noopener">Le Malaysia</a><p>Nachtclub aan Rue de Caron met livemuziek en dj’s.</p></li>
+            <li><a href="https://reservation.valthorens.com/malaysia-bracelet/pass-d-acces-malaysia-night-club-6-nuits.html" target="_blank" rel="noopener">Le Malaysia</a><p>Nachtclub aan Rue de Caron met livemuziek en dj’s.</p></li>
           </ul>
         </section>
-        <p><a href="https://www.valthorens.com/en/agenda/agenda-animations/" target="_blank" rel="noopener">Evenementenagenda van Val Thorens ↗</a></p>
+        <p><a href="https://www.les3vallees.com/fr/news" target="_blank" rel="noopener">Evenementenagenda van Les 3 Vallées ↗</a></p>
       </div>
     </div>
   </main>

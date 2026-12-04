@@ -10,7 +10,7 @@ Hosted on Cloudflare Workers. A compact Dutch snow dashboard for the PAL trip, 3
 - Historical markers, an adjustable projection date and trends compared with yesterday.
 - Snowfall in the last 24 hours and the forecast for the coming seven days.
 - Open pistes / total, with extra village details: pistes, lifts, valley descent, last snowfall, measurement dates, sources and official webcams.
-- An Eten & uitgaan tab with village restaurants, slope lunch stops and nightlife, linked to the venue or tourist office.
+- An Eten & uitgaan tab with village restaurants grouped by cuisine, piste lunch stops grouped by ski area and nightlife, with links to venue information or maps.
 - Click anywhere on a village card to open or close its details. Source and webcam links remain independently clickable. All cards start collapsed.
 - The alpine styling and Cloudflare Web Analytics are retained.
 
