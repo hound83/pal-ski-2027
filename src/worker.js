@@ -1,5 +1,74 @@
-const resorts=[['val-thorens',45.28,6.58,2300,3200],['les-menuires',45.31,6.51,1850,2800],['meribel',45.32,6.63,1450,2952],['courchevel',45.39,6.63,1850,2700]];
-const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160|#xA0);/gi,' ').replace(/\s+/g,' ').trim();
-export function parseOfficial(html,r){const text=clean(html),date=text.match(/Last update\s+(\d{2})\/(\d{2})\/(\d{4})/i);const measureDate=date?`${date[3]}-${date[2]}-${date[1]}`:null;let depth=[null,null],fresh=[null,null];for(const match of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)){let table=clean(match[1]);if(!table.includes(String(r[3]))||!table.includes(String(r[4])))continue;for(const row of match[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){const cells=[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(x=>clean(x[1]));if(cells.length!==3)continue;const nums=cells.slice(1).map(x=>/^\d+\s*cm$/i.test(x)?parseInt(x):null);if(/^Snowfall$/i.test(cells[0]))depth=nums;if(/^Last snowfall/i.test(cells[0])){let d=cells[0].match(/(\d{2})\/(\d{2})\/(\d{4})/);if(d&&measureDate){let last=`${d[3]}-${d[2]}-${d[1]}`;if(last===measureDate)fresh=nums;else if(Date.parse(measureDate)-Date.parse(last)>86400000&&depth.some(v=>v>0))fresh=[0,0];}}}break;}if(!measureDate||depth.every(v=>v===0))depth=[null,null];return {date:measureDate,depth,fresh};}
-async function getResort(r){let x={date:null,depth:[null,null],fresh:[null,null],forecast:null};try{let res=await fetch('https://www.les3vallees.com/en/live/weather/'+r[0],{signal:AbortSignal.timeout(10000)});if(res.ok)x={...x,...parseOfficial(await res.text(),r)}}catch{}try{let q=new URLSearchParams({latitude:r[1],longitude:r[2],elevation:r[4],daily:'snowfall_sum',timezone:'Europe/Paris',forecast_days:7});let res=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(10000)});if(res.ok){let d=(await res.json()).daily;if(d?.time?.length===7)x.forecast=d.time.map((date,i)=>({date,cm:d.snowfall_sum[i]}))}}catch{}return x;}
-export default {async fetch(request,env,ctx){let url=new URL(request.url);if(url.pathname!=='/api/report')return env.ASSETS.fetch(request);const key=new Request(url.origin+'/api/report');let cached=await caches.default.match(key);if(cached)return cached;let date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());let result=await Promise.all(resorts.map(getResort));let response=Response.json({date,resorts:result},{headers:{'Cache-Control':'public, max-age=900'}});ctx.waitUntil(caches.default.put(key,response.clone()));return response;}};
+import { RESORTS, collectResort, parisDate } from './sources.js';
+import { mergeStoredReport, applyStoredReport, validDate } from './observations.js';
+
+const STORAGE_KEY = 'last-valid-v1';
+const CACHE_VERSION = 'sources-and-persistence-v2';
+
+// This binding is private to the Worker. No public route accepts observations.
+// SQLite-backed Durable Objects support this transactional key/value interface.
+export class SnowObservations {
+  constructor(ctx) { this.ctx = ctx; }
+
+  async fetch(request) {
+    if (request.method !== 'POST' || new URL(request.url).pathname !== '/merge') {
+      return new Response('Not found', { status: 404 });
+    }
+    const { resorts, date } = await request.json();
+    const today = parisDate();
+    // A source request can start just before midnight and finish afterwards.
+    if (!Array.isArray(resorts) || !validDate(date, today)) return new Response('Invalid report', { status: 400 });
+    const state = await this.ctx.storage.transaction(async txn => {
+      const previous = await txn.get(STORAGE_KEY);
+      const next = mergeStoredReport(previous, resorts, today);
+      if (JSON.stringify(previous) !== JSON.stringify(next)) await txn.put(STORAGE_KEY, next);
+      return await txn.get(STORAGE_KEY);
+    });
+    return Response.json({ state });
+  }
+}
+
+export async function buildReport(env, { now = new Date(), fetchFn = fetch } = {}) {
+  const date = parisDate(now);
+  const resorts = await Promise.all(RESORTS.map(resort => collectResort(resort, { now, fetchFn })));
+  let state = null;
+  let persistence = 'unavailable';
+  try {
+    if (env.SNOW_OBSERVATIONS) {
+      const id = env.SNOW_OBSERVATIONS.idFromName('pal-ski-2027');
+      const stub = env.SNOW_OBSERVATIONS.get(id);
+      const response = await stub.fetch('https://observations.internal/merge', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resorts, date })
+      });
+      if (!response.ok) throw new Error('Observation storage rejected the report');
+      const payload = await response.json();
+      if (payload.state?.schemaVersion !== 1 || !Array.isArray(payload.state.resorts)) throw new Error('Invalid stored report');
+      state = payload.state;
+      persistence = 'durable';
+    }
+  } catch (error) {
+    console.warn('Snow observation persistence unavailable:', error.message);
+  }
+  return { date, updatedAt: now.toISOString(), persistence, resorts: applyStoredReport(resorts, state, date) };
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname !== '/api/report') return env.ASSETS.fetch(request);
+    if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+    const key = new Request(url.origin + '/api/report?schema=' + CACHE_VERSION + '&date=' + parisDate());
+    let response = await caches.default.match(key);
+    if (!response) {
+      response = Response.json(await buildReport(env), { headers: { 'Cache-Control': 'public, max-age=900' } });
+      ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
+    }
+    return request.method === 'HEAD' ? new Response(null, { status: response.status, headers: response.headers }) : response;
+  },
+
+  async scheduled(_controller, env, ctx) {
+    // Capture observations even when nobody has the app open.
+    ctx.waitUntil(buildReport(env));
+  }
+};
+

@@ -2,13 +2,54 @@
 
 ⛷️ **[Open PAL Ski 2027 – Snow Tracker](https://pal-ski-2027.hound83.workers.dev)**
 
-Hosted on Cloudflare Workers.
+Hosted on Cloudflare Workers. A compact Dutch snow dashboard for the PAL trip, 31 March–5 April 2027.
 
-Open public/index.html for an offline preview, or deploy the full Worker for live updates.
+## In the app
 
-## Cloudflare
-1. Install Node.js (LTS).
-2. In this directory: `npm install`, `npx wrangler login`, `npm run deploy`.
-3. Share the workers.dev address printed by Wrangler. No API key or visitor login needed.
+- Snow depth in the valley and at the top for Val Thorens, Les Menuires, Méribel Centre and Courchevel.
+- Historical markers, an adjustable projection date and trends compared with yesterday.
+- Snowfall in the last 24 hours and the forecast for the coming seven days.
+- Open pistes / total, with extra details behind each village name: pistes, lifts, valley descent, last snowfall, measurement dates, sources and official webcams.
+- Village details start collapsed. The existing alpine styling and Cloudflare Web Analytics are retained.
 
-The Worker reads official resort HTML (Snowfall row) and Open-Meteo daily snowfall model data at approximate summit coordinates, caching results for 15 minutes. The browser refreshes every 30 minutes while open. The interface uses local storage for previous-day trends; these will be unknown on a first visit. The HTML parser must be tested against the live raw source after deployment: its markup may change. It fails closed if no recognized table is found. The all-zero placeholder is treated as unknown. No official report is replaced with model depth. No server-side history is collected in this version. The offline snapshot is explicitly dated 4 December 2026. Historic anchors use SNO three seasons, plus Powder Edition for Méribel Centre valley; Méribel projections withheld due to comparability gaps. The earlier Val Thorens station curve is not included because the full series was not independently verified. Forecast is not avalanche guidance. Check source terms before public distribution. Open-Meteo free API is for non-commercial use; attribution is included.
+## Sources and fallback
+
+The Worker fetches each official [Les 3 Vallées weather report](https://www.les3vallees.com/en/live/weather) and the corresponding [Sneeuwhoogte.nl resort report](https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es). It selects the newest dated measurement per height, preferring the official station if the report dates are equal. A valid older observation is retained when a source is missing or fails.
+
+Official values are checked against the expected village, summit and elevations. Sneeuwhoogte.nl publishes resort-level valley/mountain figures without specifying the exact measuring stations; those values are attributed in the village details and are not given the official station's altitude or used for the projection. In particular, Méribel-Mottaret and Saulire measurements are not relabelled as Méribel Centre and Mont Vallon.
+
+Piste, lift and valley-descent figures come from the individual Sneeuwhoogte.nl resort pages. Counts refer to that source's resort coverage, not the whole Les 3 Vallées area. Unknown counts are distinct from zero open. Previously saved opening reports retain their original date.
+
+The date of the last snowfall is separate from the 24-hour amount. An event total is never presented as a rolling 24-hour measurement. Zero is inferred only when a valid current-day source explicitly dates the last snowfall before yesterday. Otherwise an unavailable 24-hour total remains unknown. Open-Meteo supplies the seven-day snowfall forecast at approximate summit coordinates, independently of measured depth.
+
+Historic anchors use SNO's three-season monthly figures and Powder Edition / SAFRAN-Crocus for Méribel's valley. Projections remain illustrative; Méribel projections are withheld because the historical and current measurements are not directly comparable. The earlier Val Thorens station curve is not included because its full series has not been independently verified.
+
+## Saved observations and refresh
+
+A SQLite-backed Cloudflare Durable Object stores the last valid measurement for each height, its original source/date, and eight days of daily observations for yesterday's trend. Piste/lift/descent status and last-snowfall reports are also retained with their dates. Forecasts and 24-hour amounts are never restored from an old depth record.
+
+The Worker refreshes on demand with a 15-minute response cache. A scheduled refresh runs every six hours, including when nobody is visiting. The open page refreshes every 30 minutes. Browser storage provides an additional local fallback; a browser-storage error does not interrupt fresh data.
+
+The Durable Object binding and migration in wrangler.toml are provisioned by deployment. No manual namespace/database ID is required. The storage write path is private to the Worker; public requests cannot submit measurements. If server storage is unavailable, live source data continues to work.
+
+## Cloudflare deployment
+
+This repository is connected to Cloudflare Workers Builds; production changes deploy from main.
+
+For a local checkout, use Node.js 22 or later:
+
+1. Run npm ci.
+2. Run npm test and npm run check.
+3. For local development, run npm run dev.
+4. To deploy manually, authenticate with npx wrangler login, then run npm run deploy.
+
+The npm run check command builds the Worker and validates bindings without publishing. The migration tag snow-observations-v1 creates the SQLite-backed SnowObservations class. Keep that migration in subsequent deployments.
+
+Open public/index.html directly for the explicitly dated offline demo. The deployed page never fills missing live data with that demo.
+
+## Verification
+
+npm test includes source parser tests based on captured HTML extracts, date/station/zero validation, source-priority and partial-failure tests, bounded daily history, frontend behavior, and a Workerd/Miniflare integration test. The integration test writes to SQLite, stops the runtime, restarts it with the same storage and failed upstream sources, and verifies the original observations survive. It also checks that public POST requests cannot write observations.
+
+Live source pages can change their HTML. Parsers fail closed and use the backup or saved observation instead of silently assigning unrelated values. Source and date remain available by opening the village details.
+

@@ -5,3 +5,15 @@ compatibility_date = "2026-12-04"
 directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "SNOW_OBSERVATIONS"
+class_name = "SnowObservations"
+
+[[migrations]]
+tag = "snow-observations-v1"
+new_sqlite_classes = ["SnowObservations"]
+
+[triggers]
+crons = ["17 */6 * * *"]
+
