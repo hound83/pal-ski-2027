@@ -257,7 +257,29 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .status,.small,small,.measurement-note,.snow-period>span,.snow-period small,
 .snow-days,.resort-extra,.piste-badge,footer details{font-size:var(--text-support)}
 .controls input,.controls button,.legend{font-size:var(--text-base)}
-.photo-credit{margin:12px 0 0;padding-top:8px;border-top:1px solid var(--rule)}
+.overview-info{border-top:1px solid var(--rule)}
+.overview-info summary{
+  padding:10px 0;
+  font-size:var(--text-base);
+  font-weight:var(--weight-emphasis);
+  cursor:pointer;
+}
+.overview-content{
+  display:grid;
+  gap:14px;
+  padding:2px 0 8px;
+  color:var(--subtle);
+}
+.overview-content h3{
+  margin:0 0 4px;
+  color:inherit;
+  font-size:var(--text-base);
+  font-weight:var(--weight-emphasis);
+}
+.overview-content p{margin:0}
+.overview-content p+p{margin-top:5px}
+.overview-content strong{font-weight:var(--weight-emphasis)}
+.overview-content p:empty{display:none}
 @media(max-width:560px){
   :root{--text-heading:22px}
   .card{border-radius:0}
@@ -295,9 +317,57 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
           <a href="https://www.les3vallees.com/en/guide/the-world-s-largest-ski-area/ski-area-map" target="_blank" rel="noopener noreferrer" aria-label="Gebiedskaart (nieuw tabblad)">Gebiedskaart <span aria-hidden="true">↗</span></a>
         </nav>
       </div>
-      <div class="content"><div id="status" class="status" role="status"></div><div id="resorts"></div><section class="forecast"><h3 id="forecastTitle">Verse sneeuw</h3><div id="forecast" class="forecastgrid"></div></section><div class="controls"><strong>Projectiedatum</strong><input id="target" type="date" aria-label="Projectiedatum"><button id="reset">Reset</button><button id="refresh">↻ Vernieuwen</button><button id="share" class="primary">Delen</button></div><div class="legend"><div><span class="swatch" style="background:#7dd3fc"></span> <span class="swatch" style="background:#2563eb"></span> Sneeuwhoogte dal / top</div><label><input id="hist" type="checkbox" checked aria-describedby="history-note"><i class="yellow"></i> Gemiddeld rond vandaag</label><label><input id="orange" type="checkbox" checked aria-describedby="history-note"><i class="orange" style="position:static"></i> Gemiddeld rond <span id="olabel"></span></label><div class="small" id="history-note">Gemiddelde sneeuwhoogte uit eerdere seizoenen.</div><label><input id="red" type="checkbox" checked><i class="red" style="position:static"></i> Projectie <span id="rlabel"></span></label></div><footer><div class="small"><span class="up">↑ stijging</span> · — gelijk · <span class="down">↓ daling</span></div><div class="small">Actueel (<span class="h">gemiddeld rond vandaag</span> / <span class="o">gemiddeld rond gekozen datum</span> / <span class="p">projectie</span>) · cm · <span id="scale"></span></div><div class="small" id="sources"></div><details><summary>Over dit overzicht</summary><p>Sneeuwhoogtes: Les 3 Vallées, officiële bulletins via Lumiplan, Météo-France en bewaarde metingen van Sneeuwhoogte.nl. Pistes en liften: officiële skigebiedsbulletins via Lumiplan. Verwachting: Open-Meteo. Historische gemiddelden: SNO en Powder Edition. Bron en meetdatum staan bij elk dorp. <span id="storage-detail"></span></p></details>
-          <p class="small photo-credit">Winterfoto (uitsnede): <a href="https://commons.wikimedia.org/wiki/File:Val_Thorens_village_et_Funitel_en_hiver_(f%C3%A9vrier_2024).JPG" target="_blank" rel="noopener noreferrer">Florian Pépellin</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>
-        </footer></div></div></main><script>
+      <div class="content">
+        <div id="status" class="status" role="status"></div>
+        <div id="resorts"></div>
+        <section class="forecast">
+          <h3 id="forecastTitle">Verse sneeuw</h3>
+          <div id="forecast" class="forecastgrid"></div>
+        </section>
+        <div class="controls">
+          <strong>Projectiedatum</strong>
+          <input id="target" type="date" aria-label="Projectiedatum">
+          <button id="reset">Reset</button>
+          <button id="refresh">↻ Vernieuwen</button>
+          <button id="share" class="primary">Delen</button>
+        </div>
+        <div class="legend">
+          <div><span class="swatch" style="background:#7dd3fc"></span> <span class="swatch" style="background:#2563eb"></span> Sneeuwhoogte dal / top</div>
+          <label><input id="hist" type="checkbox" checked aria-describedby="history-note"><i class="yellow"></i> Gemiddeld rond vandaag</label>
+          <label><input id="orange" type="checkbox" checked aria-describedby="history-note"><i class="orange" style="position:static"></i> Gemiddeld rond <span id="olabel"></span></label>
+          <label><input id="red" type="checkbox" checked><i class="red" style="position:static"></i> Projectie <span id="rlabel"></span></label>
+        </div>
+        <footer>
+          <details class="overview-info">
+            <summary>Over dit overzicht</summary>
+            <div class="overview-content">
+              <section>
+                <h3>Sneeuwcijfers</h3>
+                <p>Actuele sneeuwhoogte in cm (<span class="h">gemiddeld rond vandaag</span> / <span class="o">gemiddeld rond gekozen datum</span> / <span class="p">projectie</span>).</p>
+                <p id="history-note">De gemiddelden komen uit eerdere seizoenen.</p>
+                <p id="scale"></p>
+                <p><strong>Trend sinds gisteren</strong> · <span class="up">↑ stijging</span> · — gelijk · <span class="down">↓ daling</span></p>
+              </section>
+              <section>
+                <h3>Bronnen</h3>
+                <p><strong>Sneeuwhoogte</strong> · <span id="sources"></span>.</p>
+                <p><strong>Pistes en liften</strong> · Officiële skigebiedbulletins via Lumiplan.</p>
+                <p><strong>Sneeuwverwachting</strong> · <a href="https://open-meteo.com/">Open-Meteo</a></p>
+                <p><strong>Historische gemiddelden</strong> · <a href="https://www.sno.co.uk/ski/france/val-thorens/snow-history/">SNO</a> en <a href="https://www.powderedition.com/resorts/meribel/best-time-to-ski">Powder Edition</a></p>
+                <p>De bron en meetdatum staan bij elk dorp.</p>
+                <p id="storage-detail"></p>
+              </section>
+              <section>
+                <h3>Winterfoto</h3>
+                <p class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Val_Thorens_village_et_Funitel_en_hiver_(f%C3%A9vrier_2024).JPG" target="_blank" rel="noopener noreferrer">Florian Pépellin</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> · uitsnede</p>
+              </section>
+            </div>
+          </details>
+        </footer>
+      </div>
+    </div>
+  </main>
+<script>
 const R=[{name:'Val Thorens',slug:'val-thorens',webcam:'https://www.les3vallees.com/en/live/webcams/val-thorens',heights:[2300,3200],mountain:'Cime Caron',history:[[10,66,86,136,146,126],[47,116,130,190,210,193]],f:[.45,.5]},{name:'Les Menuires',slug:'les-menuires',webcam:'https://www.les3vallees.com/en/live/webcams/les-menuires',heights:[1850,2800],mountain:'Pointe de la Masse',history:[[6,42,56,95,95,59],[21,88,106,165,180,168]],f:[.3,.5]},{name:'Méribel',slug:'meribel',webcam:'https://www.les3vallees.com/en/live/webcams/meribel',heights:[1450,2952],mountain:'Mont Vallon',history:[[null,15,37,62,48,8],[26,85,95,149,160,152]],f:[.1,.5]},{name:'Courchevel',slug:'courchevel',webcam:'https://www.les3vallees.com/en/live/webcams/courchevel',heights:[1850,2700],mountain:'La Saulire',history:[[6,46,63,119,125,92],[26,87,96,147,160,164]],f:[.3,.5]}];
 const $=id=>document.getElementById(id),day=s=>Date.parse(s+'T00:00:00Z')/864e5;
 const iso=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -351,7 +421,13 @@ function show(){const d=$('target').value||defaultDate(),s=data||(isPreview?norm
   $('resorts').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},prev=previous?.resorts?.[i],opened=expandedResorts.has(r.slug);return `<section class="resort"><div class="resort-title"><h2><button class="resort-toggle" id="toggle-${r.slug}" aria-expanded="${opened}" aria-controls="details-${r.slug}" title="Extra informatie over ${r.name}">${r.name}</button></h2>${pisteBadge(x.pistes)}</div><div class="pair">${[0,1].map(j=>{const m=observation(x,j,i),a=m?.cm??null,stale=m&&!currentMeasurement(m),h=H(r.history[j],report),o=showP?H(r.history[j],d):null,p=showP?P(r,j,a,d,projectionValid(m,i)):null;const delta=trendDelta(m,x,j,i,prev),tr=delta==null?'':delta>0?'↑':delta<0?'↓':'—',trendTitle=delta===0?'Gelijk aan gisteren':Math.abs(delta)+' cm '+(delta>0?'meer':'minder')+' dan gisteren';const altitude=altitudeText(m,i,j);return `<div class="${j?'top':''}"><div class="alt"><b>${j?'TOP':'DAL'}</b>${altitude?' · '+escapeHtml(altitude):''}</div><div class="numbers"><span><strong>${n(a)}${stale?'*':''}</strong>${tr?` <b class="${delta>0?'up':delta<0?'down':'neutral'}" title="${trendTitle}" aria-label="${trendTitle}">${tr}</b>`:''}</span><span class="historical-values">(<span class="h ${$('hist').checked?'':'muted'}">${n(h)}</span>${showP?` / <span class="o ${$('orange').checked?'':'muted'}">${n(o)}</span> / <span class="p ${$('red').checked?'':'muted'}">${n(p)}</span>`:''})</span></div><div class="bar" aria-label="Sneeuwhoogte ${n(a)} cm${stale?', laatst bekende meting':''}"><div class="fill" style="width:${pct(a||0)}%;opacity:${stale?.5:1}"></div>${[[h,'hist','yellow'],[o,'orange','orange'],[p,'red','red']].map(([v,k,c])=>v!=null&&$(k).checked?`<span class="mark ${c}" style="left:${pct(v)}%"></span>`:'').join('')}</div>${stale?`<small class="measurement-note">* ${m.dateKind==='bulletin'?'Laatste opgave':'Laatst gemeten'} ${escapeHtml(dateText(m.date))}</small>`:''}</div>`}).join('')}</div><div class="resort-extra" id="details-${r.slug}"${opened?'':' hidden'}>${resortDetails(x,i)}</div></section>`}).join('');
   R.forEach(r=>{$('toggle-'+r.slug).onclick=()=>{const opened=!expandedResorts.has(r.slug);if(opened)expandedResorts.add(r.slug);else expandedResorts.delete(r.slug);$('toggle-'+r.slug).setAttribute('aria-expanded',String(opened));$('details-'+r.slug).hidden=!opened;}});
   $('forecast').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},snow=pastSnow(x,i),f=x.forecast,ok=Array.isArray(f)&&f.length===7&&f[0]?.date===report&&f.every(value=>Number.isFinite(value.cm)&&value.cm>=0);const expected=ok?Math.round(f.reduce((total,value)=>total+value.cm,0))+' cm':'—',days=ok?(f.filter(value=>value.cm>=.5).map(value=>fmt(value.date)).join(', ')||'Geen sneeuw verwacht'):'';return `<div><div class="snow-resort">${r.name}</div><div class="snow-period"><span>Laatste 24 uur</span><strong title="${escapeHtml(snow.title)}">${snow.value}</strong>${snow.caption?`<small>${snow.caption}</small>`:''}</div><div class="snow-period"><span>Komende week</span><strong>${expected}</strong><small class="snow-days">${days}</small></div></div>`}).join('');
-  $('sources').innerHTML='Bronnen: '+R.map(r=>`<a href="https://www.les3vallees.com/en/live/weather/${r.slug}" target="_blank" rel="noopener">${r.name}</a>`).join(' · ')+' · <a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" target="_blank" rel="noopener">Météo-France</a> · <a href="https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es" target="_blank" rel="noopener">Sneeuwhoogte.nl</a> · <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://www.sno.co.uk/ski/france/val-thorens/snow-history/">SNO</a> · <a href="https://www.powderedition.com/resorts/meribel/best-time-to-ski">Powder Edition</a>';
+  const resortSources=R.map(r=>`<a href="https://www.les3vallees.com/en/live/weather/${r.slug}" target="_blank" rel="noopener">${r.name}</a>`);
+  $('sources').innerHTML=[
+    `Les 3 Vallées (${resortSources.join(' · ')})`,
+    'officiële gebiedsmetingen via Lumiplan',
+    '<a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" target="_blank" rel="noopener">Météo-France</a>',
+    'bewaarde metingen van <a href="https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es" target="_blank" rel="noopener">Sneeuwhoogte.nl</a>'
+  ].join(' · ');
   $('storage-detail').textContent=s.persistence==='durable'?'De laatste metingen blijven ook voor andere bezoekers bewaard.':s.persistence==='unavailable'?'De centrale opslag is tijdelijk niet bereikbaar.':'';
 }
 previous=readSaved('snow-previous');data=isPreview?null:readSaved('snow-current');setup();show();
