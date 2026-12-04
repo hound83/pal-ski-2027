@@ -317,7 +317,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .route li{margin:3px 0}
 .route .route-open{color:light-dark(#11623b,#a1e4b7)}
 .route .route-planned{color:light-dark(#845200,#ffcb75)}
-.route .route-closed,.route .route-off-season,.route .route-unknown{color:var(--subtle)}
+.route .route-closed,.route .route-outside-hours,.route .route-off-season,.route .route-unknown{color:var(--subtle)}
 .forecast-toggle{margin-top:5px;font-size:var(--text-support);padding:4px 7px;min-height:36px}
 .forecast-toggle[aria-expanded=true]{outline:1px solid var(--ridge)}
 .forecast-daily{margin-top:10px;padding:10px 12px;background:var(--snow);border:1px solid var(--rule);border-radius:4px}
@@ -472,7 +472,10 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
     </div>
   </main>
 <script>
-const R=[{name:'Val Thorens',slug:'val-thorens',webcam:'https://www.les3vallees.com/en/live/webcams/val-thorens',heights:[2300,3200],mountain:'Cime Caron',history:[[10,66,86,136,146,126],[47,116,130,190,210,193]],f:[.45,.5]},{name:'Les Menuires',slug:'les-menuires',webcam:'https://www.les3vallees.com/en/live/webcams/les-menuires',heights:[1850,2800],mountain:'Pointe de la Masse',history:[[6,42,56,95,95,59],[21,88,106,165,180,168]],f:[.3,.5]},{name:'Méribel',slug:'meribel',webcam:'https://www.les3vallees.com/en/live/webcams/meribel',heights:[1450,2952],mountain:'Mont Vallon',history:[[null,15,37,62,48,8],[26,85,95,149,160,152]],f:[.1,.5]},{name:'Courchevel',slug:'courchevel',webcam:'https://www.les3vallees.com/en/live/webcams/courchevel',heights:[1850,2700],mountain:'La Saulire',history:[[6,46,63,119,125,92],[26,87,96,147,160,164]],f:[.3,.5]}];
+// Median modelled snow depth (cm) in 15-day windows around the monthly anchors,
+// Vanoise (massif 10), 1800 m, flat terrain, winters 2006/07 through 2025/26.
+const vanoise1800 = [0, 33, 59, 90, 87, 42.5];
+const R=[{name:'Val Thorens',slug:'val-thorens',webcam:'https://www.les3vallees.com/en/live/webcams/val-thorens',heights:[2300,3200],mountain:'Cime Caron',history:[[10,66,86,136,146,126],[47,116,130,190,210,193]],f:[.45,.5]},{name:'Les Menuires',slug:'les-menuires',webcam:'https://www.les3vallees.com/en/live/webcams/les-menuires',heights:[1850,2800],mountain:'Pointe de la Masse',history:[[6,42,56,95,95,59],[21,88,106,165,180,168]],f:[.3,.5]},{name:'Méribel',slug:'meribel',webcam:'https://www.les3vallees.com/en/live/webcams/meribel',heights:[1750,2952],mountain:'Mont Vallon',history:[vanoise1800,[26,85,95,149,160,152]],f:[.1,.5]},{name:'Courchevel',slug:'courchevel',webcam:'https://www.les3vallees.com/en/live/webcams/courchevel',heights:[1850,2700],mountain:'La Saulire',history:[[6,46,63,119,125,92],[26,87,96,147,160,164]],f:[.3,.5]}];
 const $=id=>document.getElementById(id),day=s=>Date.parse(s+'T00:00:00Z')/864e5;
 const iso=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fmt=s=>new Date(s+'T12:00:00Z').toLocaleDateString('nl-NL',{day:'numeric',month:'long',timeZone:'UTC'});
@@ -483,15 +486,6 @@ let forecastDetail = null;
 let connectionsBusy = false;
 const anchors=['2026-11-15','2026-12-15','2027-01-15','2027-02-15','2027-03-15','2027-04-15'].map(day);
 function H(v,d){let t=day(d),i=anchors.indexOf(t);if(i>=0)return v[i];i=anchors.findIndex((a,j)=>j<5&&t>a&&t<anchors[j+1]);if(i<0)return null;if(v[i]==null||v[i+1]==null){const monthly=v[['11','12','01','02','03','04'].indexOf(d.slice(5,7))];return Number.isFinite(monthly)?monthly:null}return v[i]+(v[i+1]-v[i])*(t-anchors[i])/(anchors[i+1]-anchors[i])}
-// Median modelled snow depth (cm) in a 15-day window around each anchor,
-// Vanoise (massif 10), flat terrain, 20 winters from 2006/07 through 2025/26.
-const vanoise1500 = [0, 17, 41, 68, 53, 0];
-const vanoise1800 = [0, 33, 59, 90, 87, 42.5];
-const vanoise1700 = vanoise1800.map((value, i) => value + (vanoise1500[i] - value) / 3);
-function snowHistory(resort, measurement, slot) {
-  if (resort.slug !== 'meribel' || slot === 1 || measurement?.elevation === 1450) return resort.history[slot];
-  return measurement?.elevation === 1700 ? vanoise1700 : vanoise1800;
-}
 function projectedSnow(actual, historical, targetHistory, target, weight) {
   if (actual == null || historical == null || targetHistory == null || day(target) < day(report)) return null;
   const seasonProgress = Math.max(0, Math.min(1, (day(report) - start) / Math.max(1, day(target) - start)));
@@ -507,7 +501,21 @@ function validDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.tes
 function dateText(value){return validDate(value)?fmt(value)+(value.slice(0,4)!==report.slice(0,4)?' '+value.slice(0,4):''):'datum onbekend'}
 function reportedTime(item){if(!item?.reportedAt)return '';const time=new Date(item.reportedAt);return Number.isFinite(time.getTime())?' · '+time.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}):''}
 function goodMeasurement(m){return m&&Number.isFinite(m.cm)&&m.cm>=0&&m.cm<=1500&&validDate(m.date)}
-function observation(x,j,i){if(Array.isArray(x?.measurements))return goodMeasurement(x.measurements[j])?x.measurements[j]:null;
+function mottaretMeasurement(m) {
+  return goodMeasurement(m) && m.source === 'Lumiplan' && m.elevation === 1800 && m.station === 'Méribel-Mottaret Centre';
+}
+function observation(x,j,i){
+  if(i===2 && j===0) {
+    const current = x?.measurements?.[0];
+    if (mottaretMeasurement(current)) return current;
+    const recent = Array.isArray(x?.history) ? x.history : [];
+    const latest = recent.reduce((best, entry) => {
+      const measurement = entry?.measurements?.[0];
+      return mottaretMeasurement(measurement) && (!best || measurement.date > best.date) ? measurement : best;
+    }, null);
+    return latest ? { ...latest, retained: true } : null;
+  }
+  if(Array.isArray(x?.measurements))return goodMeasurement(x.measurements[j])?x.measurements[j]:null;
   // Migrate observations saved by the earlier official-source-only version.
   const cm=x?.depth?.[j];return Number.isFinite(cm)&&cm>=0&&cm<=1500&&validDate(x.date)?{cm,date:x.date,source:'Les 3 Vallées',sourceUrl:'https://www.les3vallees.com/en/live/weather/'+R[i].slug,station:j?R[i].mountain:R[i].name,elevation:R[i].heights[j],comparable:true,retained:!isPreview}:null;
 }
@@ -551,7 +559,7 @@ function currentMeasurement(m){return goodMeasurement(m)&&m.date===report&&!m.re
 function projectionValid(m,resort,slot){
   if (!currentMeasurement(m)) return false;
   if (resort.slug !== 'meribel' || slot === 1) return m.comparable === true || resort.slug === 'meribel';
-  return [1450, 1700, 1800].includes(m.elevation);
+  return mottaretMeasurement(m);
 }
 function sameStation(a,b){return a&&b&&Boolean(a.sourceUrl)&&a.comparable===b.comparable&&a.source===b.source&&a.sourceUrl===b.sourceUrl&&a.station===b.station&&a.elevation===b.elevation}
 function trendDelta(m,x,j,i,previousResort){if(!currentMeasurement(m))return null;const yesterday=new Date((day(report)-1)*864e5).toISOString().slice(0,10);const old=[x.previousMeasurements?.[j],observation(previousResort,j,i)].find(value=>goodMeasurement(value)&&value.date===yesterday&&sameStation(m,value));return old?m.cm-old.cm:null}
@@ -603,7 +611,7 @@ function pisteBadge(p, digits) {
     ${dots ? `<div class="piste-levels">${dots}</div>` : ''}
   </div>`;
 }
-function altitudeText(m,i,j){const r=R[i],known=Number.isFinite(m?.elevation)&&m.elevation>0&&m.elevation<6000;if(known){const summit=j?(m.comparable===true?r.mountain:m.station?.replace(/\s*\([^)]*\)\s*$/,'')):'';return m.elevation.toLocaleString('nl-NL')+' m'+(summit?' = '+summit:'')}if(m?.comparable===true)return r.heights[j].toLocaleString('nl-NL')+' m'+(j?' = '+r.mountain:'');if(i===2&&!j)return m?'':'ca. 1.750 m';return i===2?'ca. '+(Math.round(r.heights[j]/50)*50).toLocaleString('nl-NL')+' m':''}
+function altitudeText(m,i,j){const r=R[i];if(r.slug==='meribel'&&!j)return r.heights[0].toLocaleString('nl-NL')+' m';const known=Number.isFinite(m?.elevation)&&m.elevation>0&&m.elevation<6000;if(known){const summit=j?(m.comparable===true?r.mountain:m.station?.replace(/\s*\([^)]*\)\s*$/,'')):'';return m.elevation.toLocaleString('nl-NL')+' m'+(summit?' = '+summit:'')}if(m?.comparable===true)return r.heights[j].toLocaleString('nl-NL')+' m'+(j?' = '+r.mountain:'');return i===2?'ca. '+(Math.round(r.heights[j]/50)*50).toLocaleString('nl-NL')+' m':''}
 function measurementDetails(m){if(!m)return 'Geen meting beschikbaar';const place=m.station?escapeHtml(m.station)+(Number.isFinite(m.elevation)?' ('+m.elevation.toLocaleString('nl-NL')+' m)':'')+' · ':'';return `${Math.round(m.cm)} cm · ${place}${m.retained?'laatst bekend · ':''}${m.dateKind==='bulletin'?'bulletin ':''}${escapeHtml(dateText(m.date)+reportedTime(m))} · ${sourceLink(m)}`}
 function countsDetails(p, digits) {
   if (!goodPistes(p)) return 'Geen actuele opgave';
@@ -617,12 +625,10 @@ function dateOffset(date, offset) {
 const historyDays = 14;
 const initialHistoryDate = '2026-11-21';
 // Fixed set of historical averages, by day [valley, summit] through 4 December.
-// The original SNO fallback for Méribel Centre remains available when the
-// valley measurement actually comes from the village at 1450 m.
 const initialHistory = {
   'val-thorens': [[21,61],[23,63],[25,65],[27,68],[29,70],[31,72],[32,75],[34,77],[36,79],[38,82],[40,84],[42,86],[44,88],[45,91]],
   'les-menuires': [[13,34],[14,37],[16,39],[17,41],[18,43],[19,46],[20,48],[22,50],[23,52],[24,55],[25,57],[26,59],[28,61],[29,63]],
-  meribel: [[5,38],[5,40],[5,42],[5,44],[5,46],[5,48],[5,50],[5,52],[5,54],[5,56],[15,57],[15,59],[15,61],[15,63]],
+  meribel: [[null,38],[null,40],[null,42],[null,44],[null,46],[null,48],[null,50],[null,52],[null,54],[null,56],[null,57],[null,59],[null,61],[null,63]],
   courchevel: [[14,38],[15,40],[17,42],[18,44],[19,46],[21,48],[22,50],[23,52],[25,54],[26,57],[27,59],[29,61],[30,63],[31,65]],
 };
 
@@ -646,9 +652,9 @@ function historyDetails(resort, i) {
         return { cm: observed.cm, kind: observed.source === 'Météo-France' ? 'archive' : 'measurement', label };
       }
       const offset = day(date) - day(initialHistoryDate);
-      const modelled = place.slug === 'meribel' && slot === 0 && current[0]?.elevation !== 1450;
+      const modelled = place.slug === 'meribel' && slot === 0;
       const average = modelled && offset >= 0 && offset < historyDays
-        ? H(snowHistory(place, current[0], slot), date) : initialHistory[place.slug]?.[offset]?.[slot];
+        ? H(place.history[slot], date) : initialHistory[place.slug]?.[offset]?.[slot];
       const label = modelled ? 'Historische sneeuwhoogte · Météo-France-model' : 'Historisch gemiddelde';
       return Number.isFinite(average) ? { cm: average, kind: 'reference', label } : null;
     });
@@ -737,9 +743,21 @@ function showForecast(resorts) {
 }
 
 const routeStatusLabels = new Map([
-  ['open', 'Open'], ['closed', 'Gesloten'], ['planned', 'Gepland'],
-  ['off-season', 'Gesloten buiten seizoen'], ['unknown', 'Onbekend'],
+  ['open', 'Open'], ['closed', 'Gesloten'], ['planned', 'Opening gepland'],
+  ['outside-hours', 'Buiten openingstijden'], ['off-season', 'Gesloten buiten seizoen'], ['unknown', 'Onbekend'],
 ]);
+const routeTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+function routeAvailability(link, localTime) {
+  const status = routeStatusLabels.has(link.status) ? link.status : 'unknown';
+  const hasHours = routeTime.test(link.opensAt) && routeTime.test(link.closesAt) && link.opensAt < link.closesAt;
+  const outsideHours = hasHours && (localTime < link.opensAt || localTime >= link.closesAt);
+  const state = outsideHours && (status === 'open' || status === 'closed') ? 'outside-hours' : status;
+  const dayUnknown = state === 'outside-hours' && status === 'closed';
+  const hours = hasHours && status !== 'off-season' && status !== 'unknown'
+    ? ' · ' + link.opensAt + '–' + link.closesAt : '';
+  return { state, detail: (dayUnknown ? ' · dagstatus onbekend' : '') + hours };
+}
 
 async function loadConnections() {
   if (connectionsBusy) return;
@@ -755,23 +773,32 @@ async function loadConnections() {
     if (!Array.isArray(routes) || !routes.length || !Number.isFinite(checked.getTime())) throw Error('Geen verbindingsgegevens');
     const keptOpen = new Set(Array.from(target.querySelectorAll('details[open]'), item => item.dataset.route));
     const rank = route => route.to === 'Val Thorens' ? 0 : route.from === 'Val Thorens' ? 1 : 2;
-    const closingTime = routes.filter(route => route.to === 'Val Thorens').flatMap(route => route.links)
-      .filter(link => link.status === 'open' && link.kind === 'lift' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(link.closesAt))
+    const localTime = checked.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris', hourCycle: 'h23' });
+    const currentRoutes = routes.map(route => ({ ...route, links: route.links.map(link => ({
+      ...link, ...routeAvailability(link, localTime),
+    })) }));
+    const closingTime = currentRoutes.filter(route => route.to === 'Val Thorens').flatMap(route => route.links)
+      .filter(link => link.state === 'open' && link.kind === 'lift' && routeTime.test(link.closesAt))
       .map(link => link.closesAt).sort().at(-1);
     const lastLift = closingTime
       ? `<p><strong>Laatste vermelde sluiting van een geopende lift richting Val Thorens · ${closingTime}</strong></p>`
-      : '<p>Geen sluitingstijd beschikbaar voor een geopende lift richting Val Thorens.</p>';
-    status.textContent = 'Gecontroleerd om ' + checked.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) + ' · Franse tijd · Les 3 Vallées';
-    target.innerHTML = lastLift + routes.sort((a, b) => rank(a) - rank(b)).map(route => {
+      : '';
+    status.textContent = 'Gecontroleerd om ' + localTime + ' · Franse tijd · Les 3 Vallées';
+    target.innerHTML = lastLift + currentRoutes.sort((a, b) => rank(a) - rank(b)).map(route => {
       const name = `${route.from} → ${route.to}`;
-      const open = route.links.filter(link => link.status === 'open').length;
-      const rows = route.links.map(link => {
-        const state = routeStatusLabels.has(link.status) ? link.status : 'unknown';
-        const time = link.closesAt && (state === 'open' || state === 'planned') ? ` · sluit ${escapeHtml(link.closesAt)}` : '';
-        return `<li>${escapeHtml(link.name)} · <span class="route-${state}">${routeStatusLabels.get(state)}</span>${time}</li>`;
-      }).join('');
+      const count = state => route.links.filter(link => link.state === state).length;
+      const planned = count('planned');
+      const outside = count('outside-hours');
+      const summary = [
+        `${count('open')}/${route.links.length} nu open`,
+        planned ? `${planned} gepland` : '',
+        outside ? `${outside} buiten tijden` : '',
+      ].filter(Boolean).join(' · ');
+      const rows = route.links.map(({ name, state, detail }) =>
+        `<li>${escapeHtml(name)} · <span class="route-${state}">${routeStatusLabels.get(state)}</span>${escapeHtml(detail)}</li>`
+      ).join('');
       return `<details class="route" data-route="${escapeHtml(name)}"${keptOpen.has(name) ? ' open' : ''}>
-        <summary>${escapeHtml(name)} <span>${open}/${route.links.length} open</span></summary><ul>${rows}</ul>
+        <summary>${escapeHtml(name)} <span>${summary}</span></summary><ul>${rows}</ul>
       </details>`;
     }).join('');
   } catch {
@@ -782,7 +809,7 @@ async function loadConnections() {
 function resortDetails(x,i,digits){const last=x.lastSnowfall,snow=x.snow24h,descent=x.descent,webcam=safeUrl(R[i].webcam);const descentText=goodDescent(descent)?`${descent.status==='open'?'Open':'Gesloten'}${descent.retained||descent.date!==report?' · laatst bekend '+escapeHtml(dateText(descent.date)):''} · ${sourceLink(descent)}`:'Onbekend';const snowfall=goodSnowfall(last)?`${escapeHtml(dateText(last.date))} · ${sourceLink(last)}${last.retained||last.reportDate!==report?' (opgave '+escapeHtml(dateText(last.reportDate))+')':''}`:'Geen datum beschikbaar';return `<dl><dt>Laatste sneeuwval</dt><dd>${snowfall}</dd><dt>Sneeuwhoogte dal</dt><dd>${measurementDetails(observation(x,0,i))}</dd><dt>Sneeuwhoogte top</dt><dd>${measurementDetails(observation(x,1,i))}</dd>${goodSnow24h(snow)&&snow.date===report&&!snow.retained?`<dt>Laatste 24 uur</dt><dd>${Math.round(snow.cm)} cm · ${sourceLink(snow)}</dd>`:''}${x.pistes?.scope||x.lifts?.scope?`<dt>Skigebied</dt><dd>${escapeHtml(x.pistes?.scope||x.lifts?.scope)}</dd>`:''}<dt>Pistes</dt><dd>${countsDetails(x.pistes,digits.pistes)}</dd><dt>Liften</dt><dd>${countsDetails(x.lifts,digits.lifts)}</dd><dt>Dalafdaling</dt><dd>${descentText}</dd>${webcam?`<dt>Webcams</dt><dd><a href="${escapeHtml(webcam)}" target="_blank" rel="noopener noreferrer">Bekijk de webcams</a></dd>`:''}</dl>`}
 
 function snowBarValues(resort, measurement, slot, target, showProjection) {
-  const history = snowHistory(resort, measurement, slot);
+  const history = resort.history[slot];
   const actual = measurement?.cm ?? null;
   const historical = H(history, report);
   const targetHistory = showProjection ? H(history, target) : null;

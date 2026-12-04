@@ -19,9 +19,9 @@ The Worker fetches each official [Les 3 Vallées weather report](https://www.les
 
 The initial saved observations include the actual [Sneeuwhoogte.nl resort reports](https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es) checked on 4 December 2026, with their original report times. These provide a last-known fallback and are explicitly marked as saved when no live measurement is available. Sneeuwhoogte.nl returns HTTP 403 to the deployed Worker, so it is not used as an automatic live feed.
 
-Official values are checked against their reported station. On the same date, the Méribel valley prefers Lumiplan's Mottaret Centre (1800 m), then Météo-France's Mottaret station (1700 m), then Méribel Centre (1450 m). For the summit, Mont Vallon has priority on the same date and Saulire is the fallback. Each value keeps its actual station, altitude and date. The bulletin date is labelled as such.
+Official values are checked against their reported station. On the same date, the Méribel valley API prefers Lumiplan's Mottaret Centre (1800 m), then Météo-France's Mottaret station (1700 m), then Méribel Centre (1450 m). The dashboard valley card uses the 1800 m Mottaret reading and labels the valley with Mottaret's 1750 m ski-map elevation. The measurement details show the actual station, altitude and bulletin date. Mont Vallon has summit priority on the same date, followed by Saulire.
 
-Sneeuwhoogte.nl publishes resort-level valley/mountain figures. Those saved values keep their source and date. The Méribel valley projection requires a current measurement at a known height with a matching historical reference.
+Sneeuwhoogte.nl publishes resort-level valley/mountain figures. Those saved values keep their source and date. The Méribel valley projection requires a current reading from Mottaret at 1800 m.
 
 ### Météo-France reserve observations
 
@@ -40,9 +40,11 @@ The archive's summit field has no confirmed matching station identity, so this a
 
 Piste and lift counts come from the official [Lumiplan](https://www.lumiplan.com/smart-tourism-ski/stations-temps-reel) resort inventories. The day bulletin supplies confirmed openings. When the evening bulletin is published, its open and scheduled entries supply the explicitly labelled plan for the next ski day. A temporary zero before operations start or after the listed closing times does not replace the last valid daytime count. The four piste difficulty totals use the same inventory and resort coverage as the overall piste count. Saved opening and valley-descent reports retain their original date and source.
 
+The valley links panel uses the [Les 3 Vallées opening report](https://www.les3vallees.com/en/live/lifts-and-trails-opening). It shows the reported schedule and flags checks outside those hours. A generic closed status outside the published hours leaves the daytime status unknown. Planned and out-of-season links have their own labels.
+
 The date of the last snowfall is separate from the 24-hour amount. An event total is never presented as a rolling 24-hour measurement. Zero is inferred only when a valid current-day source explicitly dates the last snowfall before yesterday. Otherwise an unavailable 24-hour total remains unknown. Open-Meteo supplies the seven-day snowfall forecast at approximate summit coordinates, independently of measured depth.
 
-Historic anchors use SNO's three-season monthly figures and Powder Edition / SAFRAN-Crocus for Méribel Centre at 1450 m. The Mottaret valley reference uses the median modelled snow heights from [Météo-France](https://www.data.gouv.fr/datasets/donnees-de-modele-de-simulation-nivologique) for the Vanoise (massif 10) on flat terrain, in 15-day windows around the monthly anchors over winters 2006/07 through 2025/26. The 1700 m reference is interpolated between 1500 m and 1800 m. Projections are illustrative. If one adjacent monthly anchor is missing, the available average for the selected calendar month is used. The earlier Val Thorens station curve is excluded because its full series has not been independently verified.
+Historic anchors use SNO's three-season monthly figures. The Mottaret valley reference uses the median modelled snow heights from [Météo-France](https://www.data.gouv.fr/datasets/donnees-de-modele-de-simulation-nivologique) for the Vanoise (massif 10) at 1800 m on flat terrain, in 15-day windows around the monthly anchors over winters 2006/07 through 2025/26. Projections are illustrative. If one adjacent monthly anchor is missing, the available average for the selected calendar month is used.
 
 ## Saved observations and refresh
 

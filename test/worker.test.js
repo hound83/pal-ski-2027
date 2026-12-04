@@ -116,7 +116,7 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     const connections = await runtime.dispatchFetch('https://ski.example/api/connections');
     assert.equal(connections.status, 200);
     assert.deepEqual((await connections.json()).routes[0].links[0],
-      { name: 'Example gondola', kind: 'lift', status: 'open', closesAt: '16:20' });
+      { name: 'Example gondola', kind: 'lift', status: 'open', opensAt: '09:00', closesAt: '16:20' });
     assert.ok(first.resorts.some(resort => resort.fresh.some(Number.isFinite)));
     assert.deepEqual(first.resorts.map(resort => [resort.pistes.open,resort.pistes.total,resort.lifts.open,resort.lifts.total]),
       [[59,84,23,29],[0,86,0,31],[0,78,0,42],[19,107,4,57]]);

@@ -16,13 +16,16 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(node('status').textContent,/nog geen metingen opgeslagen/);
   const primary=(cm,date='2026-12-04')=>({cm,date,source:'Les 3 Vallées',sourceUrl:'https://www.les3vallees.com/en/live/weather/val-thorens',station:'Cime Caron',elevation:3200,comparable:true,retained:false});
   const backup=(cm,date='2026-12-04')=>({cm,date,source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',station:null,elevation:null,comparable:false,retained:false});
+  const mottaret=(cm,date='2026-12-04')=>({...backup(cm,date),source:'Lumiplan',
+    sourceUrl:'https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=meribel',
+    station:'Méribel-Mottaret Centre',elevation:1800});
   const fixture={date:'2026-12-04',persistence:'durable',resorts:Array.from({length:4},()=>({measurements:[null,null],fresh:[null,null]}))};
   fixture.resorts[0]={measurements:[primary(70),primary(140)],fresh:[0,0],pistes:{open:51,total:75,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/val-thorens',retained:false}};
   fixture.resorts[0].archiveHistory=[
     {cm:60,date:'2026-12-03',source:'Météo-France',station:'Val Thorens',elevation:2283},
     {cm:62,date:'2026-12-04',source:'Météo-France',station:'Val Thorens',elevation:2283},
   ];
-  fixture.resorts[2]={measurements:[backup(20),backup(145)],fresh:[null,null],pistes:{open:0,total:72,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false},lastSnowfall:{date:'2026-11-26',reportDate:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false}};
+  fixture.resorts[2]={measurements:[mottaret(20),backup(145)],fresh:[null,null],pistes:{open:0,total:72,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false},lastSnowfall:{date:'2026-11-26',reportDate:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false}};
   ctx.fixture=fixture;
   rejectFetch=false;await vm.runInContext('refresh()',ctx);
   assert.match(node('status').textContent,/^Bijgewerkt/,'Quota failure cannot mask live API success');
@@ -43,7 +46,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(meribel,/<strong>145<\/strong>/);
   assert.doesNotMatch(meribel,/resortopgave|Reservebron/);
   assert.doesNotMatch(meribel,/Mont Vallon|2\.952/,'Backup must not claim exact official station');
-  assert.match(meribel,/DAL<\/b><\/div>/,'Generic Méribel snow cannot be assigned a station height');
+  assert.match(meribel,/DAL<\/b> · 1\.750 m/,'The valley label follows the ski map');
   assert.match(meribel,/TOP<\/b> · ca\. 2\.950 m/);
   assert.match(meribel,/26 november/);
   assert.doesNotMatch(node('resorts').innerHTML,/>\?<\/b>/,'Unknown trend has no question mark');
@@ -51,7 +54,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(node('forecast').innerHTML,/Komende week/);
   assert.doesNotMatch(html,/Geen lawineadvies|onvergelijkbare|Geen bevestigde historische/);
   assert.equal((node('resorts').innerHTML.match(/id="details-[^"]+" hidden/g)||[]).length,4,'All villages initially collapsed');
-  fixture.resorts[2].previousMeasurements=[backup(15,'2026-12-03'),backup(150,'2026-12-03')];
+  fixture.resorts[2].previousMeasurements=[mottaret(15,'2026-12-03'),backup(150,'2026-12-03')];
   fixture.resorts[2].snow24h={cm:0,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false};
   fixture.resorts[2].lifts={open:0,total:43,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false};
   fixture.resorts[2].descent={status:'closed',date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/meribel',retained:false};
@@ -72,7 +75,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(meribel,/id="details-meribel" hidden/);
   node('toggle-meribel').onclick();assert.equal(node('details-meribel').hidden,false);assert.equal(node('toggle-meribel')['aria-expanded'],'true');
   vm.runInContext('show()',ctx);assert.match(node('resorts').innerHTML,/id="details-meribel">/,'Expanded panel remains open after rendering');
-  assert.equal(vm.runInContext('projectionValid(data.resorts[2].measurements[0],R[2],0)',ctx),false,'Generic Méribel snow cannot be projected against a specific altitude');
+  assert.equal(vm.runInContext('projectionValid(data.resorts[2].measurements[0],R[2],0)',ctx),true);
   assert.equal(vm.runInContext('projectionValid(data.resorts[0].measurements[0],R[0],0)',ctx),true);
   ctx.missing={date:'2026-12-04',resorts:Array.from({length:4},()=>({measurements:[null,null],fresh:[null,null]}))};
   vm.runInContext('data=mergeLocal(normalizeReport(missing),data);show()',ctx);
@@ -96,6 +99,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(vm.runInContext('normalizeReport({...fixture,resorts:fixture.resorts.map(x=>({...x,forecast:[{date:report,cm:7}]}))},true).resorts[0].forecast',ctx),null,'Restored browser forecasts are not labelled as current');
   assert.equal(vm.runInContext('goodMeasurement({...invalid,date:"2026-12-05"})',ctx),false);
   fixture.resorts[2].measurements=[{cm:49,station:'Méribel-Mottaret Centre',elevation:1800},{cm:145,station:'Saulire (Mottaret)',elevation:2700}].map(m=>({...m,date:'2026-12-04',dateKind:'bulletin',reportedAt:null,source:'Lumiplan',sourceUrl:'https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=meribel',comparable:false,priority:0.5,retained:false}));
+  fixture.resorts[2].previousMeasurements=[backup(15,'2026-12-03'),backup(150,'2026-12-03')];
   fixture.resorts[2].fresh=[null,null];fixture.resorts[2].snow24h=null;
   await vm.runInContext('refresh()',ctx);
   meribel=node('resorts').innerHTML.match(/<section class="resort" data-resort="meribel">[\s\S]*?<\/section>/)[0];
@@ -103,18 +107,18 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(meribel,/>Méribel<\/button>/);
   assert.doesNotMatch(meribel,/>Méribel Centre<\/button>/);
   assert.match(node('sources').innerHTML,/Météo-France/);
-  assert.match(meribel,/DAL<\/b> · 1\.800 m/);
+  assert.match(meribel,/DAL<\/b> · 1\.750 m/);
   assert.match(meribel,/TOP<\/b> · 2\.700 m = Saulire/);
   assert.match(meribel,/Méribel-Mottaret Centre \(1\.800 m\)/);
   assert.match(meribel,/bulletin 4 december/);
-  assert.equal(vm.runInContext('H(R[2].history[0],report)',ctx),15,'Use the available December average when November is absent');
-  assert.equal(vm.runInContext('H(R[2].history[0],"2026-11-25")',ctx),null,'No invented November average');
   const meribelDepth = vm.runInContext('snowBarValues(R[2],data.resorts[2].measurements[0],0,trip,true)',ctx);
   assert.deepEqual(Array.from(meribelDepth),[49,21,64,70],'Mottaret uses the 1800 m reference for both markers and projection');
-  const archiveDepth = vm.runInContext('snowBarValues(R[2],{...data.resorts[2].measurements[0],elevation:1700},0,trip,true)',ctx);
-  assert.deepEqual(Array.from(archiveDepth),[49,18,51,55],'The 1700 m point uses a reference interpolated to its altitude');
-  const centreDepth = vm.runInContext('snowBarValues(R[2],{...data.resorts[2].measurements[0],elevation:1450},0,trip,true)',ctx);
-  assert.deepEqual(Array.from(centreDepth),[49,15,27,30],'A Centre reading still uses the Centre historic series');
+  ctx.otherMeribel={measurements:[backup(30)],history:[{date:'2026-12-03',measurements:[mottaret(42,'2026-12-03')]}]};
+  assert.equal(vm.runInContext('observation({measurements:otherMeribel.measurements},0,2)',ctx),null);
+  const pastMottaret = vm.runInContext('observation(otherMeribel,0,2)',ctx);
+  assert.equal(pastMottaret.cm,42);
+  assert.equal(pastMottaret.retained,true);
+  assert.equal(vm.runInContext('snowBarValues(R[2],observation(otherMeribel,0,2),0,trip,true)[3]',ctx),null);
   const summitDepth = vm.runInContext('snowBarValues(R[2],data.resorts[2].measurements[1],1,trip,true)',ctx);
   assert.deepEqual(Array.from(summitDepth),[145,63,156,200]);
   assert.doesNotMatch(meribel,/cm meer dan gisteren|cm minder dan gisteren/,'A station change must not create a false snow trend');
@@ -152,5 +156,15 @@ test('frontend keeps the overview simple and preserves valid observations throug
   vm.runInContext('show()',ctx);
   assert.notEqual(node('scale-dal').textContent,'DAL · 0–150 cm');
   assert.notEqual(node('scale-top').textContent,'TOP · 0–230 cm');
+  const closedLink = {status:'closed',opensAt:'09:10',closesAt:'16:35'};
+  ctx.closedLink=closedLink;
+  assert.deepEqual({...vm.runInContext('routeAvailability(closedLink,"18:30")',ctx)},{
+    state:'outside-hours',detail:' · dagstatus onbekend · 09:10–16:35',
+  });
+  assert.equal(vm.runInContext('routeAvailability(closedLink,"12:00").state',ctx),'closed');
+  assert.equal(vm.runInContext('routeAvailability({...closedLink,status:"planned"},"18:30").state',ctx),'planned');
+  assert.equal(vm.runInContext('routeAvailability({...closedLink,status:"off-season"},"18:30").state',ctx),'off-season');
+  assert.equal(vm.runInContext('routeAvailability({...closedLink,opensAt:null},"18:30").state',ctx),'closed','Missing hours cannot explain the closure');
+  assert.equal(vm.runInContext('routeAvailability({...closedLink,status:"open"},"16:35").state',ctx),'outside-hours');
   const beacon=html.match(/data-cf-beacon='([^']+)'/g);assert.equal(beacon.length,1);assert.match(beacon[0],/dad22e4923274ec2b9f8192950dab283/);
 });

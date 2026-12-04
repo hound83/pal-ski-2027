@@ -122,7 +122,7 @@ export default {
     if (!['/api/report', '/api/connections'].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     if (url.pathname === '/api/connections') {
-      const key = new Request(url.origin + '/api/connections?schema=1');
+      const key = new Request(url.origin + '/api/connections?schema=2');
       let response = await caches.default.match(key);
       if (!response) {
         const current = await collectConnections();

@@ -22,9 +22,9 @@ test('public connections preserve direction, confirmed versus planned openings, 
   const [inbound, outbound, extra] = parseConnections(page);
   assert.equal(extra, undefined);
   assert.deepEqual(inbound, { from: 'Méribel Mottaret', to: 'Val Thorens', links: [
-    { name: 'Example chairlift', kind: 'lift', status: 'open', closesAt: '16:20' },
-    { name: 'Example piste', kind: 'piste', status: 'open', closesAt: '16:45' },
-    { name: 'Planned lift', kind: 'lift', status: 'planned', closesAt: '17:00' },
+    { name: 'Example chairlift', kind: 'lift', status: 'open', opensAt: '09:00', closesAt: '16:20' },
+    { name: 'Example piste', kind: 'piste', status: 'open', opensAt: '09:00', closesAt: '16:45' },
+    { name: 'Planned lift', kind: 'lift', status: 'planned', opensAt: '09:00', closesAt: '17:00' },
   ] });
   assert.equal(outbound.to, 'Méribel');
   assert.equal(outbound.links[0].status, 'off-season');
@@ -35,7 +35,7 @@ test('contradictory status and missing or invalid schedules cannot create an ope
     route('Les Menuires', 'Val Thorens', link('Duplicate lift', 'Opened', '09:00 16:20'),
       link('Duplicate lift', 'Closed', '09:00 16:20'), link('Untimed lift', 'Opened', '09:00 26:00'));
   const [{ links }] = parseConnections(html);
-  assert.deepEqual(links.map(({ status, closesAt }) => [status, closesAt]), [['unknown', null], ['open', null]]);
+  assert.deepEqual(links.map(({ status, opensAt, closesAt }) => [status, opensAt, closesAt]), [['unknown', null, null], ['open', null, null]]);
 });
 
 test('unavailable or unrecognized public data produces no live connections', async () => {

@@ -45,11 +45,11 @@ export function parseConnections(html) {
       const name = text(label?.split(/<strong\b/i, 1)[0]).replace(/^Via\s+/i, '').replace(/\s*-\s*$/, '');
       const status = STATUSES.get(text(item.match(/<span class="tag tag--[^"]+"[^>]*>([^<]+)<\/span>/)?.[1])) || 'unknown';
       const schedule = text(item.match(/<span class="prl__state-table-sub-label-schedule">([^<]+)<\/span>/)?.[1]).match(TIME);
-      const closesAt = schedule?.length === 2 && schedule[0] < schedule[1] ? schedule[1] : null;
+      const [opensAt, closesAt] = schedule?.length === 2 && schedule[0] < schedule[1] ? schedule : [null, null];
       if (!name || name.length > 110) return null;
       const kind = /\bpiste\b/i.test(name) ? 'piste'
         : /\b(?:funitel|gondola|chairtlift|chairlift|cable car|ski tow|lift|funicular|rope tow)\b/i.test(name) ? 'lift' : 'unknown';
-      return { name, kind, status, closesAt };
+      return { name, kind, status, opensAt, closesAt };
     }).filter(Boolean);
     if (!links.length) continue;
 
@@ -59,8 +59,8 @@ export function parseConnections(html) {
     for (const link of links) {
       const previous = route.links.get(link.name);
       if (!previous) route.links.set(link.name, link);
-      else if (previous.status !== link.status || previous.closesAt !== link.closesAt) {
-        route.links.set(link.name, { ...link, status: 'unknown', closesAt: null });
+      else if (previous.status !== link.status || previous.opensAt !== link.opensAt || previous.closesAt !== link.closesAt) {
+        route.links.set(link.name, { ...link, status: 'unknown', opensAt: null, closesAt: null });
       }
     }
     routes.set(key, route);
