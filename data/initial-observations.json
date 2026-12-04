@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "resorts": [
+    {
+      "slug": "val-thorens",
+      "measurements": [
+        {
+          "cm": 80,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T09:12:00.000Z",
+          "fetchedAt": "2026-12-04T12:00:25.605Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/val-thorens",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        },
+        {
+          "cm": 150,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T09:12:00.000Z",
+          "fetchedAt": "2026-12-04T12:00:25.605Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/val-thorens",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        }
+      ],
+      "pistes": {
+        "open": 51,
+        "total": 75,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T09:12:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/val-thorens",
+        "unit": "pistes",
+        "fetchedAt": "2026-12-04T12:00:25.605Z"
+      },
+      "lifts": {
+        "open": 19,
+        "total": 23,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T09:12:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/val-thorens",
+        "unit": "liften",
+        "fetchedAt": "2026-12-04T12:00:25.605Z"
+      },
+      "descent": {
+        "status": "open",
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T09:12:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/val-thorens",
+        "fetchedAt": "2026-12-04T12:00:25.605Z"
+      },
+      "lastSnowfall": {
+        "date": "2026-11-26",
+        "reportDate": "2026-12-04",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/val-thorens",
+        "priority": 1,
+        "fetchedAt": "2026-12-04T12:00:25.605Z"
+      }
+    },
+    {
+      "slug": "les-menuires",
+      "measurements": [
+        {
+          "cm": 25,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T08:44:00.000Z",
+          "fetchedAt": "2026-12-04T12:00:25.790Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/les-menuires",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        },
+        {
+          "cm": 150,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T08:44:00.000Z",
+          "fetchedAt": "2026-12-04T12:00:25.790Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/les-menuires",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        }
+      ],
+      "pistes": {
+        "open": 0,
+        "total": 81,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T08:44:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/les-menuires",
+        "unit": "pistes",
+        "fetchedAt": "2026-12-04T12:00:25.790Z"
+      },
+      "lifts": {
+        "open": 0,
+        "total": 30,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T08:44:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/les-menuires",
+        "unit": "liften",
+        "fetchedAt": "2026-12-04T12:00:25.790Z"
+      },
+      "descent": {
+        "status": "closed",
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T08:44:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/les-menuires",
+        "fetchedAt": "2026-12-04T12:00:25.790Z"
+      },
+      "lastSnowfall": {
+        "date": "2026-11-26",
+        "reportDate": "2026-12-04",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/les-menuires",
+        "priority": 1,
+        "fetchedAt": "2026-12-04T12:00:25.790Z"
+      }
+    },
+    {
+      "slug": "meribel",
+      "measurements": [
+        {
+          "cm": 20,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T09:02:00.000Z",
+          "fetchedAt": "2026-12-04T12:21:19.146Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/m%C3%A9ribel",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        },
+        {
+          "cm": 145,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T09:02:00.000Z",
+          "fetchedAt": "2026-12-04T12:21:19.146Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/m%C3%A9ribel",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        }
+      ],
+      "pistes": {
+        "open": 0,
+        "total": 72,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T09:02:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/m%C3%A9ribel",
+        "unit": "pistes",
+        "fetchedAt": "2026-12-04T12:21:19.146Z"
+      },
+      "lifts": {
+        "open": 0,
+        "total": 43,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T09:02:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/m%C3%A9ribel",
+        "unit": "liften",
+        "fetchedAt": "2026-12-04T12:21:19.146Z"
+      },
+      "descent": {
+        "status": "closed",
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T09:02:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/m%C3%A9ribel",
+        "fetchedAt": "2026-12-04T12:21:19.146Z"
+      },
+      "lastSnowfall": {
+        "date": "2026-11-26",
+        "reportDate": "2026-12-04",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/m%C3%A9ribel",
+        "priority": 1,
+        "fetchedAt": "2026-12-04T12:21:19.146Z"
+      }
+    },
+    {
+      "slug": "courchevel",
+      "measurements": [
+        {
+          "cm": 45,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T08:35:00.000Z",
+          "fetchedAt": "2026-12-04T12:00:25.700Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/courchevel",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        },
+        {
+          "cm": 115,
+          "date": "2026-12-04",
+          "reportedAt": "2026-12-04T08:35:00.000Z",
+          "fetchedAt": "2026-12-04T12:00:25.700Z",
+          "source": "Sneeuwhoogte.nl",
+          "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/courchevel",
+          "station": null,
+          "elevation": null,
+          "comparable": false,
+          "priority": 1
+        }
+      ],
+      "pistes": {
+        "open": 19,
+        "total": 107,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T08:35:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/courchevel",
+        "unit": "pistes",
+        "fetchedAt": "2026-12-04T12:00:25.700Z"
+      },
+      "lifts": {
+        "open": 4,
+        "total": 57,
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T08:35:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/courchevel",
+        "unit": "liften",
+        "fetchedAt": "2026-12-04T12:00:25.700Z"
+      },
+      "descent": {
+        "status": "open",
+        "date": "2026-12-04",
+        "reportedAt": "2026-12-04T08:35:00.000Z",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/courchevel",
+        "fetchedAt": "2026-12-04T12:00:25.700Z"
+      },
+      "lastSnowfall": {
+        "date": "2026-11-26",
+        "reportDate": "2026-12-04",
+        "source": "Sneeuwhoogte.nl",
+        "sourceUrl": "https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/courchevel",
+        "priority": 1,
+        "fetchedAt": "2026-12-04T12:00:25.700Z"
+      }
+    }
+  ]
+}

@@ -9,6 +9,13 @@ export const RESORTS = [
   ...resort,
   primaryUrl: `https://www.les3vallees.com/en/live/weather/${resort.slug}`,
   backupUrl: BACKUP_BASE + (resort.slug === 'meribel' ? 'm%C3%A9ribel' : resort.slug),
+  operationsUrl: `https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=${resort.slug}`,
+  operationsScope: {
+    'val-thorens': 'Val Thorens + Orelle',
+    'les-menuires': 'Les Menuires + Saint-Martin',
+    meribel: 'Méribel (Alpina + Mottaret)',
+    courchevel: 'Courchevel + La Tania',
+  }[resort.slug],
 }));
 
 const MAX_DEPTH_CM = 1500;
@@ -231,6 +238,83 @@ export function parseBackup(html, resort, now = new Date()) {
   return result;
 }
 
+// The public bulletin's headline can count tomorrow's scheduled openings. Read
+// individual alpine-piste/lift inventory rows, counting only the explicit OPEN icon.
+const LIFT_TYPES = new Set([
+  'TRAM', 'GONDOLA', 'CABRIOLET_GONDOLA', 'FUNITEL', 'CHAIRLIFT',
+  'DETACHABLE_CHAIRLIFT', 'DETACHABLE_BUBBLE_CHAIRLIFT', 'BUBBLE_CHAIRLIFT',
+  'SURFACE_LIFT', 'MAGIC_CARPET', 'ROPE_TOW', 'FUNICULAR', 'TELEMIX',
+]);
+const OPERATION_STATES = new Set(['opened', 'closed', 'scheduled', 'out_period', 'on_hold', 'delayed']);
+
+function htmlAttribute(tag, name) {
+  const match = new RegExp(`\\b${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, 'i').exec(tag);
+  return match ? match[2] : null;
+}
+
+function divSections(html, className) {
+  const sections = [];
+  const openings = /<div\b[^>]*>/gi;
+  for (let opening; (opening = openings.exec(html));) {
+    const classes = htmlAttribute(opening[0], 'class')?.split(/\s+/) ?? [];
+    if (!classes.includes(className)) continue;
+    const tags = /<\/?div\b[^>]*>/gi;
+    tags.lastIndex = openings.lastIndex;
+    let depth = 1, ending;
+    for (let tag; (tag = tags.exec(html));) {
+      depth += /^<\//.test(tag[0]) ? -1 : 1;
+      if (depth === 0) { ending = tags.lastIndex; break; }
+    }
+    if (!ending) return [];
+    sections.push(html.slice(opening.index, ending));
+    openings.lastIndex = ending;
+  }
+  return sections;
+}
+
+export function parseLumiplan(html, resort, now = new Date()) {
+  const result = emptyResult(resort);
+  const document = sourceHtml(html);
+  const title = normalized(document.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+  const expectedNames = resort.slug === 'les-menuires' ? ['les menuires', 'des menuires'] : [resort.slug.replaceAll('-', ' ')];
+  if (!expectedNames.some(name => title.includes(name)) || (resort.slug === 'meribel' && title.includes('mottaret'))) return result;
+  const updated = cleanHtml(document.match(/<span\b[^>]*class=["'][^"']*\bintro_maj\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? '');
+  const stamp = /^Mis à jour le (\d{2}\/\d{2}\/\d{4}) à (\d{2}:\d{2})$/.exec(updated);
+  const date = stamp && dmyDate(stamp[1], parisDate(now));
+  const reportedAt = date && parisTimestamp(date, stamp[2]);
+  if (!date || !reportedAt || Date.parse(reportedAt) > now.getTime()) return result;
+  const inventory = divSections(document, 'bloc_pistes_remontees');
+  if (inventory.length !== 1) return result;
+  const records = { pistes: new Map(), lifts: new Map() };
+  const malformed = new Set();
+  for (const row of divSections(inventory[0], 'POI_info')) {
+    const typeBlock = divSections(row, 'poi_type_picto')[0] ?? '';
+    const type = /image\/type\/([A-Z_]+)\.svg/.exec(typeBlock)?.[1];
+    const category = /^DOWNHILL_SKIING_(?:GREEN|BLUE|RED|BLACK)$/.test(type ?? '')
+      ? 'pistes' : LIFT_TYPES.has(type) ? 'lifts' : null;
+    if (!category) continue;
+    const name = cleanHtml(row.match(/<span\b[^>]*class=["'][^"']*\bnom\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? '');
+    const states = [...row.matchAll(/image\/etats\/lp_runway_trail_([a-z_]+)\.svg/gi)].map(match => match[1]);
+    if (!name || states.length !== 1 || !OPERATION_STATES.has(states[0])) { malformed.add(category); continue; }
+    const openingTag = row.match(/^<div\b[^>]*>/i)?.[0] ?? '';
+    const sourceId = htmlAttribute(openingTag, 'data-poi-id') || htmlAttribute(openingTag, 'data-id') || htmlAttribute(openingTag, 'id');
+    const key = sourceId ? `id:${sourceId}` : `${type}:${normalized(name)}`;
+    const previous = records[category].get(key);
+    if (previous && (previous.type !== type || previous.state !== states[0])) malformed.add(category);
+    records[category].set(key, { type, state: states[0] });
+  }
+  for (const [field, unit] of [['pistes', 'pistes'], ['lifts', 'liften']]) {
+    const total = records[field].size;
+    if (malformed.has(field) || total < 1 || total > 1000) continue;
+    result[field] = {
+      open: [...records[field].values()].filter(record => record.state === 'opened').length,
+      total, date, reportedAt, source: 'Lumiplan', sourceUrl: resort.operationsUrl,
+      unit, scope: resort.operationsScope, priority: 0, retained: false,
+    };
+  }
+  return result;
+}
+
 async function fetchPayload(fetchFn, url, kind) {
   const controller = new AbortController();
   let timeout;
@@ -263,13 +347,6 @@ function forecastFrom(payload, now) {
   return forecast.every(Boolean) ? forecast : null;
 }
 
-function bestDated(a, b, dateKey = 'date') {
-  if (!a) return b;
-  if (!b) return a;
-  if (a[dateKey] !== b[dateKey]) return a[dateKey] > b[dateKey] ? a : b;
-  return a.priority <= b.priority ? a : b;
-}
-
 export async function collectResort(resort, { fetchFn = fetch, now = new Date() } = {}) {
   const forecastQuery = new URLSearchParams({
     latitude: resort.lat, longitude: resort.lon, elevation: resort.heights[1],
@@ -277,36 +354,33 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
   });
   const responses = await Promise.allSettled([
     fetchPayload(fetchFn, resort.primaryUrl, 'html'),
-    fetchPayload(fetchFn, resort.backupUrl, 'html'),
+    fetchPayload(fetchFn, resort.operationsUrl, 'html'),
     fetchPayload(fetchFn, `https://api.open-meteo.com/v1/forecast?${forecastQuery}`, 'json'),
   ]);
   const official = responses[0].status === 'fulfilled' ? parseOfficial(responses[0].value, resort, now) : emptyResult(resort);
-  const backup = responses[1].status === 'fulfilled' ? parseBackup(responses[1].value, resort, now) : emptyResult(resort);
+  const operations = responses[1].status === 'fulfilled' ? parseLumiplan(responses[1].value, resort, now) : emptyResult(resort);
   const result = emptyResult(resort);
-  result.measurements = [0, 1].map(slot => bestDated(official.measurements[slot], backup.measurements[slot]));
+  result.measurements = official.measurements;
   // Compact diagnostics distinguish an unavailable source from changed markup.
   // These are API metadata only; the normal dashboard stays uncluttered.
-  result.sourceStatus = Object.fromEntries(['official', 'backup', 'forecast'].map((name, i) => {
+  result.sourceStatus = Object.fromEntries(['official', 'operations', 'forecast'].map((name, i) => {
     const response = responses[i];
     if (response.status === 'rejected') return [name, { status: 'unavailable', reason: String(response.reason?.message || 'Fetch failed').slice(0, 120) }];
     if (i !== 1) return [name, { status: 'received' }];
-    return [name, { status: backup.measurements.some(Boolean) || backup.pistes ? 'parsed' : 'unrecognized',
+    return [name, { status: operations.pistes || operations.lifts ? 'parsed' : 'unrecognized',
       characters: response.value.length,
       heading: cleanHtml(response.value.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '').slice(0, 100),
-      report: cleanHtml(response.value.match(/<th\b[^>]*>\s*Laatste update\s*<\/th>\s*<td\b[^>]*>([\s\S]*?)<\/td>/i)?.[1] || '').slice(0, 80)
+      report: cleanHtml(response.value.match(/<span\b[^>]*class=["'][^"']*\bintro_maj\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || '').slice(0, 80)
     }];
   }));
-  result.fresh = [0, 1].map(slot => result.measurements[slot]?.priority === 0 && result.measurements[slot].date === parisDate(now) ? official.fresh[slot] : null);
-  result.pistes = backup.pistes;
-  result.lifts = backup.lifts;
-  result.descent = backup.descent;
-  const snowReports = [official.snow24h, backup.snow24h].filter(record => record
-    && result.measurements.some(measurement => measurement?.source === record.source && measurement.date === record.date));
-  snowReports.sort((a, b) => b.date.localeCompare(a.date)
-    || Number(b.kind === 'reported') - Number(a.kind === 'reported')
-    || Number(a.source === 'Sneeuwhoogte.nl') - Number(b.source === 'Sneeuwhoogte.nl'));
-  result.snow24h = snowReports[0] ?? null;
-  result.lastSnowfall = bestDated(official.lastSnowfall, backup.lastSnowfall, 'reportDate');
+  // The provider refused production Worker requests. Keep its offline parser for
+  // attributed last-known records, but do not continue requesting the blocked host.
+  result.sourceStatus.backup = { status: 'disabled', reason: 'Provider rejects Worker requests (HTTP 403)' };
+  result.fresh = official.fresh;
+  result.pistes = operations.pistes;
+  result.lifts = operations.lifts;
+  result.snow24h = official.snow24h;
+  result.lastSnowfall = official.lastSnowfall;
   result.forecast = responses[2].status === 'fulfilled' ? forecastFrom(responses[2].value, now) : null;
   return result;
 }

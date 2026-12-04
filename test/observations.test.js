@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeStoredReport, applyStoredReport, validDate } from '../src/observations.js';
+import { readFile } from 'node:fs/promises';
+import { mergeStoredReport, seedStoredReport, applyStoredReport, validDate } from '../src/observations.js';
+
+const initialObservations = JSON.parse(await readFile(new URL('../data/initial-observations.json', import.meta.url), 'utf8'));
 
 const today = '2026-12-04';
 const measurement = (overrides = {}) => ({
@@ -153,4 +156,73 @@ test('lift and descent state remains dated on failure while 24h snowfall is neve
   assert.equal(failed.descent.status,'closed');
   assert.equal(failed.descent.retained,true);
   assert.equal(failed.snow24h,null);
+});
+
+test('captured real-source baseline is retained with original timestamps and no fresh snowfall or forecast', () => {
+  const saved = seedStoredReport(null, initialObservations, today);
+  const results = applyStoredReport([], saved, today);
+  assert.deepEqual(results.map(r => r.depth), [[80,150],[25,150],[20,145],[45,115]]);
+  for (const result of results) {
+    const captured = initialObservations.resorts.find(r => r.slug === result.slug);
+    for (const field of ['measurements', 'pistes', 'lifts', 'descent', 'lastSnowfall']) {
+      const actual = Array.isArray(result[field]) ? result[field] : [result[field]];
+      const original = Array.isArray(captured[field]) ? captured[field] : [captured[field]];
+      actual.forEach((value, i) => {
+        assert.equal(value.retained, true, `${result.slug}.${field}`);
+        assert.equal(value.date, original[i].date);
+        assert.equal(value.reportedAt, original[i].reportedAt);
+        assert.equal(value.fetchedAt, original[i].fetchedAt);
+        assert.equal(value.sourceUrl, original[i].sourceUrl);
+      });
+    }
+    assert.deepEqual(result.fresh, [null,null]);
+    assert.equal(result.snow24h, null);
+    assert.equal(result.forecast, null);
+    assert.equal('fresh' in captured, false);
+    assert.equal('snow24h' in captured, false);
+    assert.equal('forecast' in captured, false);
+  }
+  assert.deepEqual(seedStoredReport(saved, initialObservations, today), saved);
+});
+
+test('baseline fills missing slots without replacing current official reports, corrections, or daily history', () => {
+  const yesterday = mergeStoredReport(null, report([official({cm:15,date:'2026-12-03'}),null]), today);
+  const corrected = report([official({cm:35}),null], {
+    pistes: {open:0,total:78,date:today,reportedAt:'2026-12-04T08:00:00.000Z',
+      source:'Lumiplan',sourceUrl:'https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=meribel',
+      unit:'pistes',priority:0,scope:'Méribel : Alpina + Mottaret'},
+    lastSnowfall: {...report()[0].lastSnowfall,date:'2026-12-03'}
+  });
+  const existing = mergeStoredReport(yesterday, corrected, today);
+  const saved = seedStoredReport(existing, initialObservations, today);
+  assert.equal(meribel(saved).measurements[0].cm,35);
+  assert.equal(meribel(saved).measurements[0].source,'Les 3 Vallées');
+  assert.equal(meribel(saved).measurements[1].cm,145);
+  assert.deepEqual(meribel(saved).pistes,meribel(existing).pistes);
+  assert.equal(meribel(saved).lastSnowfall.date,'2026-12-03');
+  assert.equal(meribel(saved).dailyMeasurements['2026-12-03'][0].cm,15);
+  const newer = mergeStoredReport(saved,report([measurement({cm:40,date:'2026-12-05'}),null]),'2026-12-05');
+  assert.deepEqual(seedStoredReport(newer,initialObservations,'2026-12-05'),newer);
+});
+
+test('Lumiplan operations require the exact bulletin host and matching resort and retain scope', () => {
+  const sourceUrl = 'https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=meribel';
+  const live = report([null,null],{
+    pistes: {...report()[0].pistes,total:78,reportedAt:'2026-12-04T08:00:00.000Z',
+      source:'Lumiplan',sourceUrl,priority:0,scope:'Méribel : Alpina + Mottaret'}
+  });
+  live[0].lifts = {...live[0].pistes,total:42,unit:'liften'};
+  const saved = mergeStoredReport(seedStoredReport(null,initialObservations,today),live,today);
+  assert.equal(meribel(saved).pistes.source,'Lumiplan','current official operations replace same-day generic totals');
+  assert.equal(meribel(saved).pistes.total,78);
+  assert.equal(meribel(saved).pistes.scope,'Méribel : Alpina + Mottaret');
+  assert.equal(meribel(saved).lifts.total,42);
+  for (const badUrl of [sourceUrl.replace('station=meribel','station=courchevel'),
+    sourceUrl.replace('https:','http:'),sourceUrl.replace('.pro/','.pro.example/'),
+    sourceUrl.replace('/bulletin.php','/other.php')]) {
+    const invalid = report([null,null],{pistes:{...live[0].pistes,sourceUrl:badUrl}});
+    assert.equal(meribel(mergeStoredReport(null,invalid,today)).pistes,null);
+  }
+  const invalidSnow = report([measurement({source:'Lumiplan',sourceUrl}),null]);
+  assert.equal(meribel(mergeStoredReport(null,invalidSnow,today)).measurements[0],null);
 });

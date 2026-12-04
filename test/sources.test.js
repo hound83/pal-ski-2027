@@ -1,25 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { RESORTS, parisDate, parseOfficial, parseBackup, collectResort } from '../src/sources.js';
+import { RESORTS, parisDate, parseOfficial, parseBackup, parseLumiplan, collectResort } from '../src/sources.js';
 
-const NOW = new Date('2026-12-04T13:00:00Z');
-const fixtures = Object.fromEntries(await Promise.all(RESORTS.flatMap(resort => ['official', 'backup'].map(async source => {
+const NOW = new Date('2026-12-04T15:00:00Z');
+const fixtures = Object.fromEntries(await Promise.all(RESORTS.flatMap(resort => ['official', 'backup', 'operations'].map(async source => {
   const key = `${source}-${resort.slug}`;
   return [key, await readFile(new URL(`./fixtures/${key}.html`, import.meta.url), 'utf8')];
 }))));
 const official = (slug = 'val-thorens') => fixtures[`official-${slug}`];
 const backup = (slug = 'val-thorens') => fixtures[`backup-${slug}`];
+const operations = (slug = 'val-thorens') => fixtures[`operations-${slug}`];
 const values = report => report.measurements.map(value => value?.cm ?? null);
 const forecast = () => ({ daily_units: { snowfall_sum: 'cm' }, daily: {
   time: Array.from({ length: 7 }, (_, index) => `2026-12-${String(4 + index).padStart(2, '0')}`),
   snowfall_sum: [0, 0, 1, 0, 0, 3, 1],
 } });
 
-function fetcher(resort, primaryHtml, backupHtml, weather = forecast()) {
+function fetcher(resort, primaryHtml, operationsHtml = operations(resort.slug), weather = forecast()) {
   return async url => {
     if (url === resort.primaryUrl) return new Response(primaryHtml, { status: primaryHtml === null ? 503 : 200 });
-    if (url === resort.backupUrl) return new Response(backupHtml, { status: backupHtml === null ? 503 : 200 });
+    assert.notEqual(url, resort.backupUrl, 'production must not retry the provider that returned HTTP 403');
+    if (url === resort.operationsUrl) return new Response(operationsHtml, { status: operationsHtml === null ? 503 : 200 });
     assert.match(url, /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?/);
     return Response.json(weather);
   };
@@ -141,48 +143,49 @@ test('explicit 24h amounts override inferred zeros and stale reports cannot supp
   assert.equal(parseOfficial(explicit, RESORTS[0], NOW).snow24h, null, 'different station totals stay distinct');
 });
 
-test('collector falls back for missing Méribel official data and keeps resort provenance', async () => {
+test('live collector leaves missing Méribel depths for durable fallback and obtains real open operations', async () => {
   const resort = RESORTS[2];
-  const result = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(resort.slug), backup(resort.slug)) });
-  assert.deepEqual(values(result), [20, 145]);
-  assert.equal(result.measurements[0].priority, 1);
-  assert.equal(result.measurements[1].station, null);
+  const result = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(resort.slug)) });
+  assert.deepEqual(values(result), [null, null]);
   assert.equal(result.pistes.open, 0);
-  assert.deepEqual([result.lifts.open, result.lifts.total], [0, 43]);
-  assert.equal(result.snow24h.cm, 0);
-  assert.equal(result.snow24h.source, 'Sneeuwhoogte.nl');
-  assert.deepEqual(result.fresh, [null, null], 'generic resort value never becomes two station measurements');
-  assert.equal(result.lastSnowfall.date, '2026-11-26');
-  assert.equal(result.lastSnowfall.source, 'Sneeuwhoogte.nl');
+  assert.deepEqual([result.lifts.open, result.lifts.total], [0, 42]);
+  assert.equal(result.pistes.total, 78);
+  assert.equal(result.pistes.scope, 'Méribel (Alpina + Mottaret)');
+  assert.equal(result.snow24h, null);
+  assert.deepEqual(result.fresh, [null, null]);
+  assert.equal(result.lastSnowfall, null);
+  assert.equal(result.sourceStatus.backup.status, 'disabled');
   assert.equal(result.forecast.length, 7);
 });
 
-test('collector prefers official on equal dates, but a newer backup report wins', async () => {
+test('collector preserves original official observation dates for durable merge', async () => {
   const resort = RESORTS[0];
-  const current = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), backup()) });
+  const current = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official()) });
   assert.deepEqual(values(current), [70, 140]);
   assert.equal(current.lastSnowfall.date, '2026-11-30');
-  const older = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official().replace('04/12/2026', '03/12/2026'), backup()) });
-  assert.deepEqual(values(older), [80, 150]);
-  assert.equal(older.lastSnowfall.source, 'Sneeuwhoogte.nl');
+  const older = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official().replace('04/12/2026', '03/12/2026')) });
+  assert.equal(older.measurements[0].date, '2026-12-03');
+  assert.equal(older.lastSnowfall.source, 'Les 3 Vallées');
+  assert.deepEqual(older.fresh, [null, null]);
 });
 
 test('unavailable sources and malformed forecasts fail independently without inventing zero', async () => {
   const resort = RESORTS[0];
-  const sourceDown = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, null, backup()) });
-  assert.deepEqual(values(sourceDown), [80, 150]);
+  const sourceDown = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, null) });
+  assert.deepEqual(values(sourceDown), [null, null]);
+  assert.equal(sourceDown.pistes.open, 59, 'operations remain independent of missing snow depths');
   const noSources = await collectResort(resort, { now: NOW, fetchFn: async () => { throw new Error('network error'); } });
   assert.deepEqual(noSources.measurements, [null, null]);
   assert.equal(noSources.forecast, null);
   assert.equal(noSources.pistes, null);
   const malformed = forecast();
   malformed.daily.snowfall_sum[3] = null;
-  const invalidForecast = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), backup(), malformed) });
+  const invalidForecast = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), operations(), malformed) });
   assert.deepEqual(values(invalidForecast), [70, 140]);
   assert.equal(invalidForecast.forecast, null);
   const wrongUnits = forecast();
   wrongUnits.daily_units.snowfall_sum = 'mm';
-  assert.equal((await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), backup(), wrongUnits) })).forecast, null);
+  assert.equal((await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), operations(), wrongUnits) })).forecast, null);
 });
 
 test('all three data requests launch in parallel and have abort signals', async () => {
@@ -239,16 +242,14 @@ test('explicit backup 24h snow is a single reported resort value and wins over a
   });
 });
 
-test('collector keeps 24h source aligned with selected measurements', async () => {
+test('collector keeps current 24h values aligned with the actual official observations', async () => {
   const resort = RESORTS[0];
-  const backupSnow = backup().replace('Laatste 24 uur </th><td> -', 'Laatste 24 uur </th><td> 3 cm');
-  const primary = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), backupSnow) });
+  const primary = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official()) });
   assert.equal(primary.snow24h.source, 'Les 3 Vallées');
   assert.equal(primary.snow24h.cm, 0);
-  const fallback = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official().replace('04/12/2026', '03/12/2026'), backupSnow) });
-  assert.equal(fallback.snow24h.source, 'Sneeuwhoogte.nl');
-  assert.equal(fallback.snow24h.cm, 3);
-  assert.deepEqual(fallback.fresh, [null, null]);
+  const stale = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official().replace('04/12/2026', '03/12/2026')) });
+  assert.equal(stale.snow24h, null);
+  assert.deepEqual(stale.fresh, [null, null]);
 });
 
 test('descent status is source-reported open/closed and never inferred from pistes', async () => {
@@ -261,8 +262,61 @@ test('descent status is source-reported open/closed and never inferred from pist
   assert.equal(closed.descent.status, 'closed');
   assert.equal(closed.descent.date, '2026-12-04');
   const zeroPistes = backup().replace('51 van 75', '0 van 75');
-  const result = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), zeroPistes) });
+  const result = parseBackup(zeroPistes, resort, NOW);
   assert.equal(result.pistes.open, 0);
   assert.equal(result.descent.status, 'open');
   assert.equal(result.descent.sourceUrl, resort.backupUrl);
+});
+
+test('real Lumiplan inventories count only opened alpine pistes and lifts, with explicit domain scope', () => {
+  const expected = [
+    { pistes: [59, 84], lifts: [23, 29] },
+    { pistes: [0, 86], lifts: [0, 31] },
+    { pistes: [0, 78], lifts: [0, 42] },
+    { pistes: [19, 107], lifts: [4, 57] },
+  ];
+  for (const [index, resort] of RESORTS.entries()) {
+    const report = parseLumiplan(operations(resort.slug), resort, NOW);
+    for (const field of ['pistes', 'lifts']) {
+      assert.deepEqual([report[field].open, report[field].total], expected[index][field]);
+      assert.equal(report[field].date, '2026-12-04');
+      assert.equal(report[field].source, 'Lumiplan');
+      assert.equal(report[field].sourceUrl, resort.operationsUrl);
+      assert.equal(report[field].scope, resort.operationsScope);
+      assert.equal(report[field].priority, 0);
+    }
+    assert.equal(report.pistes.unit, 'pistes');
+    assert.equal(report.lifts.unit, 'liften');
+    assert.deepEqual(report.measurements, [null, null], 'operations never substitute another station snow depth');
+    assert.equal(report.descent, null, 'open pistes do not imply an open valley descent');
+  }
+});
+
+test('scheduled summary totals and non-alpine activities do not become open pistes or lifts', () => {
+  const report = parseLumiplan(operations('meribel'), RESORTS[2], NOW);
+  assert.match(operations('meribel'), /<span class="strong">15<\/span>\s*\/48/);
+  assert.equal(report.pistes.open, 0);
+  assert.equal(report.lifts.open, 0);
+  assert.equal(report.pistes.total, 78, 'includes closed/out-of-season inventory but excludes Nordic routes, snowparks and links');
+});
+
+test('duplicate inventory rows are counted once and contradictory copies fail closed', () => {
+  const source = operations();
+  const row = source.split('\n').find(line => line.startsWith('<div class="POI_info">'));
+  assert.ok(row.includes('TRAM.svg'));
+  const repeated = source.replace(row, row + '\n' + row);
+  assert.equal(parseLumiplan(repeated, RESORTS[0], NOW).lifts.total, 29);
+  const conflicting = source.replace(row, row + '\n' + row.replace('lp_runway_trail_opened.svg', 'lp_runway_trail_closed.svg'));
+  const result = parseLumiplan(conflicting, RESORTS[0], NOW);
+  assert.equal(result.lifts, null);
+  assert.equal(result.pistes.total, 84);
+});
+
+test('Lumiplan rejects wrong resorts, missing dates, future timestamps and unknown state markup', () => {
+  assert.equal(parseLumiplan(operations(), RESORTS[2], NOW).pistes, null);
+  assert.equal(parseLumiplan(operations().replace('04/12/2026', '05/12/2026'), RESORTS[0], NOW).pistes, null);
+  assert.equal(parseLumiplan(operations().replace('Mis à jour le', 'Update missing'), RESORTS[0], NOW).pistes, null);
+  assert.equal(parseLumiplan(operations().replace('14:42', '23:59'), RESORTS[0], NOW).pistes, null);
+  const unknownState = operations().replace('lp_runway_trail_opened.svg', 'lp_runway_trail_unrecognized.svg');
+  assert.equal(parseLumiplan(unknownState, RESORTS[0], NOW).lifts, null);
 });

@@ -9,16 +9,19 @@ Hosted on Cloudflare Workers. A compact Dutch snow dashboard for the PAL trip, 3
 - Snow depth in the valley and at the top for Val Thorens, Les Menuires, Méribel Centre and Courchevel.
 - Historical markers, an adjustable projection date and trends compared with yesterday.
 - Snowfall in the last 24 hours and the forecast for the coming seven days.
-- Open pistes / total, with extra details behind each village name: pistes, lifts, valley descent, last snowfall, measurement dates, sources and official webcams.
-- Village details start collapsed. The existing alpine styling and Cloudflare Web Analytics are retained.
+- Open pistes / total, with extra village details: pistes, lifts, valley descent, last snowfall, measurement dates, sources and official webcams.
+- Click anywhere on a village card to open or close its details. Source and webcam links remain independently clickable. All cards start collapsed.
+- The alpine styling and Cloudflare Web Analytics are retained.
 
 ## Sources and fallback
 
-The Worker fetches each official [Les 3 Vallées weather report](https://www.les3vallees.com/en/live/weather) and the corresponding [Sneeuwhoogte.nl resort report](https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es). It selects the newest dated measurement per height, preferring the official station if the report dates are equal. A valid older observation is retained when a source is missing or fails.
+The Worker fetches each official [Les 3 Vallées weather report](https://www.les3vallees.com/en/live/weather). It selects the newest dated measurement per height, preferring the official station if the report dates are equal. A valid older observation is retained when a source is missing or fails.
+
+The initial saved observations include the actual [Sneeuwhoogte.nl resort reports](https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es) checked on 4 December 2026, with their original report times. These provide a last-known fallback, including Méribel's 20 / 145 cm, and are explicitly marked as saved when no live measurement is available. Sneeuwhoogte.nl returns HTTP 403 to the deployed Worker, so it is not used as an automatic live feed.
 
 Official values are checked against the expected village, summit and elevations. Sneeuwhoogte.nl publishes resort-level valley/mountain figures without specifying the exact measuring stations; those values are attributed in the village details and are not given the official station's altitude or used for the projection. In particular, Méribel-Mottaret and Saulire measurements are not relabelled as Méribel Centre and Mont Vallon.
 
-Piste, lift and valley-descent figures come from the individual Sneeuwhoogte.nl resort pages. Counts refer to that source's resort coverage, not the whole Les 3 Vallées area. Unknown counts are distinct from zero open. Previously saved opening reports retain their original date.
+Live piste and lift counts come from the official resort bulletins distributed through [Lumiplan](https://www.lumiplan.com/smart-tourism-ski/stations-temps-reel). Only entries reported as open count as open; a planned opening is not counted. Counts use the individual bulletin's resort coverage. Unknown counts are distinct from zero open. Previously saved opening and valley-descent reports retain their original date and source.
 
 The date of the last snowfall is separate from the 24-hour amount. An event total is never presented as a rolling 24-hour measurement. Zero is inferred only when a valid current-day source explicitly dates the last snowfall before yesterday. Otherwise an unavailable 24-hour total remains unknown. Open-Meteo supplies the seven-day snowfall forecast at approximate summit coordinates, independently of measured depth.
 
@@ -27,6 +30,8 @@ Historic anchors use SNO's three-season monthly figures and Powder Edition / SAF
 ## Saved observations and refresh
 
 A SQLite-backed Cloudflare Durable Object stores the last valid measurement for each height, its original source/date, and eight days of daily observations for yesterday's trend. Piste/lift/descent status and last-snowfall reports are also retained with their dates. Forecasts and 24-hour amounts are never restored from an old depth record.
+
+The checked initial observations fill gaps in storage without replacing newer reports. They contain no forecast or rolling 24-hour amount. Once live data arrives, it takes precedence according to its date and source.
 
 The Worker refreshes on demand with a 15-minute response cache. A scheduled refresh runs every six hours, including when nobody is visiting. The open page refreshes every 30 minutes. Browser storage provides an additional local fallback; a browser-storage error does not interrupt fresh data.
 

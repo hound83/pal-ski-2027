@@ -8,17 +8,18 @@ import * as miniflare from 'miniflare';
 import { RESORTS, parisDate } from '../src/sources.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const initialObservations = JSON.parse(await readFile(new URL('../data/initial-observations.json', import.meta.url), 'utf8'));
 
 // Every upstream response is local: this test must never depend on live weather.
 async function fixtureResponses() {
-  const entries = await Promise.all(RESORTS.flatMap(resort => ['official', 'backup'].map(async kind => {
+  const entries = await Promise.all(RESORTS.flatMap(resort => ['official', 'operations'].map(async kind => {
     let text = await readFile(new URL(`./fixtures/${kind}-${resort.slug}.html`, import.meta.url), 'utf8');
     // Synthetic explicit 24h observation exercises that volatile field; the
     // real fixture's "Last snowfall" event must not be interpreted as 24h.
     if (kind === 'official' && resort.slug === 'val-thorens') {
       text = text.replace('</table>', '<tr><th>Fresh snow 24h</th><td>2 cm</td><td>4 cm</td></tr></table>');
     }
-    return [kind === 'official' ? resort.primaryUrl : resort.backupUrl, text];
+    return [kind === 'official' ? resort.primaryUrl : resort.operationsUrl, text];
   })));
   return new Map(entries);
 }
@@ -27,18 +28,24 @@ function currentDatedHtml(text) {
   const [year, month, day] = parisDate().split('-');
   return text.replaceAll('04/12/2026', `${day}/${month}/${year}`)
     .replaceAll('04-12-2026', `${day}-${month}-${year}`)
-    .replace(/\|\s*\d{2}:\d{2}/g, '| 00:00');
+    .replace(/\|\s*\d{2}:\d{2}/g, '| 00:00')
+    .replace(/(Mis à jour le \d{2}\/\d{2}\/\d{4} à) \d{2}:\d{2}/g, '$1 00:00');
 }
 
-function runtimeOptions(persistPath, outboundService) {
+function runtimeOptions(persistPath, outboundService, withStorage = true) {
   const options = {
     name: 'pal-ski-persistence-test',
-    modules: ['worker.js', 'sources.js', 'observations.js'].map(file => ({
+    modules: [...['worker.js', 'sources.js', 'observations.js'].map(file => ({
       type: 'ESModule', path: join(root, 'src', file),
-    })),
+    })), {
+      // Wrangler bundles JSON imports. Model the same default export in the
+      // unbundled Workerd harness without introducing a live asset request.
+      type: 'CommonJS', path: join(root, 'data', 'initial-observations.json'),
+      contents: `module.exports = ${JSON.stringify(initialObservations)};`,
+    }],
     modulesRoot: root,
     compatibilityDate: '2026-12-04',
-    durableObjects: { SNOW_OBSERVATIONS: { className: 'SnowObservations', useSQLite: true } },
+    durableObjects: withStorage ? { SNOW_OBSERVATIONS: { className: 'SnowObservations', useSQLite: true } } : {},
     // Disable the response cache: a cached response must not make a broken
     // persistence implementation appear to survive the runtime restart.
     cacheAPI: false,
@@ -82,12 +89,21 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     assert.equal(firstResponse.status, 200);
     const first = await firstResponse.json();
     assert.equal(first.persistence, 'durable');
-    const original = first.resorts.find(resort => resort.slug === 'meribel');
-    assert.deepEqual(original.depth, [20, 145]);
+    const original = first.resorts.find(resort => resort.slug === 'val-thorens');
+    assert.deepEqual(original.depth, [70, 140]);
     assert.equal(original.measurements[0].retained, false);
-    assert.equal(original.measurements[0].source, 'Sneeuwhoogte.nl');
+    assert.equal(original.measurements[0].source, 'Les 3 Vallées');
     assert.equal(original.forecast.length, 7);
     assert.ok(first.resorts.some(resort => resort.fresh.some(Number.isFinite)));
+    assert.deepEqual(first.resorts.map(resort => [resort.pistes.open,resort.pistes.total,resort.lifts.open,resort.lifts.total]),
+      [[59,84,23,29],[0,86,0,31],[0,78,0,42],[19,107,4,57]]);
+    for (const resort of first.resorts) {
+      assert.equal(resort.pistes.source,'Lumiplan');
+      assert.equal(resort.pistes.priority,0);
+      assert.equal(resort.pistes.retained,false);
+      assert.equal(resort.lifts.source,'Lumiplan');
+      assert.equal(resort.lifts.retained,false);
+    }
 
     // A user-supplied body cannot reach the private merge method, including
     // via similarly named API paths. Reject before fetching any upstream.
@@ -132,12 +148,17 @@ test('SQLite storage survives a full runtime restart and source failure; public 
     const failed = await failedResponse.json();
     assert.ok(upstreamRequests > requestsBeforeFailure, 'the second report attempted source requests instead of reading an old response cache');
     assert.equal(failed.persistence, 'durable');
-    const retained = failed.resorts.find(resort => resort.slug === 'meribel');
-    assert.deepEqual(retained.depth, [20, 145]);
+    const retained = failed.resorts.find(resort => resort.slug === 'val-thorens');
+    assert.deepEqual(retained.depth, [70, 140]);
     assert.deepEqual(retained.measurements.map(value => value.date), original.measurements.map(value => value.date));
     assert.deepEqual(retained.measurements.map(value => value.sourceUrl), original.measurements.map(value => value.sourceUrl));
     assert.ok(retained.measurements.every(value => value.retained));
     assert.equal(retained.lastSnowfall.date, original.lastSnowfall.date);
+    assert.equal(retained.pistes.source,original.pistes.source);
+    assert.equal(retained.pistes.total,original.pistes.total);
+    assert.equal(retained.pistes.scope,original.pistes.scope);
+    assert.equal(retained.pistes.date,original.pistes.date);
+    assert.equal(retained.pistes.retained,true);
     assert.equal(retained.lifts.open, original.lifts.open);
     assert.equal(retained.lifts.retained, true);
     assert.equal(retained.descent.status, original.descent.status);
@@ -150,5 +171,88 @@ test('SQLite storage survives a full runtime restart and source failure; public 
   } finally {
     if (runtime) await runtime.dispose();
     await rm(persistPath, { recursive: true, force: true });
+  }
+});
+
+test('real captured baseline remains explicitly retained through runtime restart and cannot replace a later official observation', { timeout: 60000 }, async () => {
+  const persistPath = await mkdtemp(join(tmpdir(), 'pal-ski-baseline-'));
+  const blockedUpstream = () => new Response('Source unavailable', { status: 403 });
+  let runtime;
+  try {
+    runtime = new miniflare.Miniflare(runtimeOptions(persistPath, blockedUpstream));
+    const first = await (await runtime.dispatchFetch('https://ski.example/api/report')).json();
+    assert.equal(first.persistence, 'durable');
+    for (const result of first.resorts) {
+      const captured = initialObservations.resorts.find(resort => resort.slug === result.slug);
+      assert.deepEqual(result.depth, captured.measurements.map(value => value.cm));
+      assert.ok(result.measurements.every(value => value.retained));
+      assert.deepEqual(result.measurements.map(value => value.date), captured.measurements.map(value => value.date));
+      assert.deepEqual(result.measurements.map(value => value.reportedAt), captured.measurements.map(value => value.reportedAt));
+      assert.deepEqual(result.measurements.map(value => value.fetchedAt), captured.measurements.map(value => value.fetchedAt));
+      assert.equal(result.pistes.retained, true);
+      assert.equal(result.lifts.retained, true);
+      assert.equal(result.descent.retained, true);
+      assert.equal(result.lastSnowfall.retained, true);
+      assert.deepEqual(result.fresh, [null,null]);
+      assert.equal(result.snow24h, null);
+      assert.equal(result.forecast, null);
+    }
+
+    // A real subsequent official report outranks the captured generic report.
+    // The test uses the private binding just as the Worker collector does.
+    const namespace = await runtime.getDurableObjectNamespace('SNOW_OBSERVATIONS');
+    const stub = namespace.get(namespace.idFromName('pal-ski-2027'));
+    const corrected = {...initialObservations.resorts.find(resort => resort.slug === 'meribel').measurements[0],
+      cm:35,date:parisDate(),reportedAt:null,fetchedAt:new Date().toISOString(),priority:0,
+      source:'Les 3 Vallées',sourceUrl:'https://www.les3vallees.com/en/live/weather/meribel',
+      station:'Méribel Centre',elevation:1450,comparable:true};
+    const stored = await stub.fetch('https://observations.internal/merge', {
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({date:parisDate(),resorts:[{slug:'meribel',measurements:[corrected,null]}]}),
+    });
+    assert.equal(stored.status,200);
+    await runtime.dispose();
+    runtime = null;
+
+    runtime = new miniflare.Miniflare(runtimeOptions(persistPath, blockedUpstream));
+    const restarted = await (await runtime.dispatchFetch('https://ski.example/api/report')).json();
+    assert.equal(restarted.persistence,'durable');
+    const meribel = restarted.resorts.find(resort => resort.slug === 'meribel');
+    assert.deepEqual(meribel.depth,[35,145]);
+    assert.equal(meribel.measurements[0].source,'Les 3 Vallées');
+    assert.equal(meribel.measurements[0].retained,true);
+    assert.equal(meribel.measurements[1].source,'Sneeuwhoogte.nl');
+    assert.equal(meribel.measurements[1].date,'2026-12-04');
+    assert.equal(meribel.measurements[1].retained,true);
+    for (const result of restarted.resorts) {
+      assert.deepEqual(result.fresh,[null,null]);
+      assert.equal(result.snow24h,null);
+      assert.equal(result.forecast,null);
+    }
+  } finally {
+    if (runtime) await runtime.dispose();
+    await rm(persistPath,{recursive:true,force:true});
+  }
+});
+
+test('a missing storage binding still serves dated captured observations without claiming live data', { timeout: 30000 }, async () => {
+  const persistPath = await mkdtemp(join(tmpdir(), 'pal-ski-without-storage-'));
+  let runtime;
+  try {
+    runtime = new miniflare.Miniflare(runtimeOptions(persistPath, () => new Response('Unavailable', {status:503}), false));
+    const response = await runtime.dispatchFetch('https://ski.example/api/report');
+    assert.equal(response.status,200);
+    const result = await response.json();
+    assert.equal(result.persistence,'unavailable');
+    assert.deepEqual(result.resorts.find(resort => resort.slug === 'meribel').depth,[20,145]);
+    for (const resort of result.resorts) {
+      assert.ok(resort.measurements.every(value => value.retained && value.date === '2026-12-04'));
+      assert.deepEqual(resort.fresh,[null,null]);
+      assert.equal(resort.snow24h,null);
+      assert.equal(resort.forecast,null);
+    }
+  } finally {
+    if (runtime) await runtime.dispose();
+    await rm(persistPath,{recursive:true,force:true});
   }
 });

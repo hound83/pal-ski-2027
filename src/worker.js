@@ -1,8 +1,10 @@
 import { RESORTS, collectResort, parisDate } from './sources.js';
-import { mergeStoredReport, applyStoredReport, validDate } from './observations.js';
+import { mergeStoredReport, seedStoredReport, applyStoredReport, validDate } from './observations.js';
+import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
-const CACHE_VERSION = 'sources-and-persistence-v3';
+const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
+const CACHE_VERSION = 'sources-and-persistence-v4';
 
 // This binding is private to the Worker. No public route accepts observations.
 // SQLite-backed Durable Objects support this transactional key/value interface.
@@ -19,8 +21,13 @@ export class SnowObservations {
     if (!Array.isArray(resorts) || !validDate(date, today)) return new Response('Invalid report', { status: 400 });
     const state = await this.ctx.storage.transaction(async txn => {
       const previous = await txn.get(STORAGE_KEY);
-      const next = mergeStoredReport(previous, resorts, today);
+      const initialized = await txn.get(INITIAL_OBSERVATIONS_KEY);
+      // These are actual captured source reports with their original report and
+      // retrieval timestamps. Merge them once, then let live reports take over.
+      const baseline = initialized ? previous : seedStoredReport(previous, initialObservations, today);
+      const next = mergeStoredReport(baseline, resorts, today);
       if (JSON.stringify(previous) !== JSON.stringify(next)) await txn.put(STORAGE_KEY, next);
+      if (!initialized) await txn.put(INITIAL_OBSERVATIONS_KEY, true);
       return await txn.get(STORAGE_KEY);
     });
     return Response.json({ state });
@@ -30,7 +37,9 @@ export class SnowObservations {
 export async function buildReport(env, { now = new Date(), fetchFn = fetch } = {}) {
   const date = parisDate(now);
   const resorts = await Promise.all(RESORTS.map(resort => collectResort(resort, { now, fetchFn })));
-  let state = null;
+  // The same captured fallback is available while central storage is unreachable.
+  // It is still marked retained; only a successful live source makes data fresh.
+  let state = seedStoredReport(null, initialObservations, date);
   let persistence = 'unavailable';
   try {
     if (env.SNOW_OBSERVATIONS) {
