@@ -238,14 +238,16 @@ export function parseBackup(html, resort, now = new Date()) {
   return result;
 }
 
-// The public bulletin's headline can count tomorrow's scheduled openings. Read
-// individual alpine-piste/lift inventory rows, counting only the explicit OPEN icon.
+// The evening bulletin marks the next ski day's inventory as scheduled in its
+// standard view. Read the dated inventory so totals and piste colours share the
+// same scope, even when the headline counters cover only one sector.
 const LIFT_TYPES = new Set([
   'TRAM', 'GONDOLA', 'CABRIOLET_GONDOLA', 'FUNITEL', 'CHAIRLIFT',
   'DETACHABLE_CHAIRLIFT', 'DETACHABLE_BUBBLE_CHAIRLIFT', 'BUBBLE_CHAIRLIFT',
   'SURFACE_LIFT', 'MAGIC_CARPET', 'ROPE_TOW', 'FUNICULAR', 'TELEMIX',
 ]);
 const OPERATION_STATES = new Set(['opened', 'closed', 'scheduled', 'out_period', 'on_hold', 'delayed']);
+const PISTE_COLOURS = ['green', 'blue', 'red', 'black'];
 
 function htmlAttribute(tag, name) {
   const match = new RegExp(`\\b${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, 'i').exec(tag);
@@ -341,11 +343,17 @@ export function parseLumiplan(html, resort, now = new Date()) {
   const title = normalized(document.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
   const expectedNames = resort.slug === 'les-menuires' ? ['les menuires', 'des menuires'] : [resort.slug.replaceAll('-', ' ')];
   if (!expectedNames.some(name => title.includes(name)) || (resort.slug === 'meribel' && title.includes('mottaret'))) return result;
-  const updated = cleanHtml(document.match(/<span\b[^>]*class=["'][^"']*\bintro_maj\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? '');
+  const update = document.match(/<span\b[^>]*class=["'][^"']*\bintro_maj\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+  const updated = cleanHtml(update?.[1] ?? '');
   const stamp = /^Mis à jour le (\d{2}\/\d{2}\/\d{4}) à (\d{2}:\d{2})$/.exec(updated);
   const date = stamp && dmyDate(stamp[1], parisDate(now));
   const reportedAt = date && parisTimestamp(date, stamp[2]);
   if (!date || !reportedAt || Date.parse(reportedAt) > now.getTime()) return result;
+  const updateWrapper = document.slice(Math.max(0, update.index - 256), update.index).match(/<div\b[^>]*>\s*$/i)?.[0] ?? '';
+  const evening = (htmlAttribute(updateWrapper, 'class') ?? '').split(/\s+/).includes('maj_soir');
+  const operatingDate = evening
+    ? new Date(Date.parse(date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)
+    : date;
   if (resort.slug === 'meribel') readMeribelSnow(document, resort, date, now, result);
   const inventory = divSections(document, 'bloc_pistes_remontees');
   if (inventory.length !== 1) return result;
@@ -354,8 +362,8 @@ export function parseLumiplan(html, resort, now = new Date()) {
   for (const row of divSections(inventory[0], 'POI_info')) {
     const typeBlock = divSections(row, 'poi_type_picto')[0] ?? '';
     const type = /image\/type\/([A-Z_]+)\.svg/.exec(typeBlock)?.[1];
-    const category = /^DOWNHILL_SKIING_(?:GREEN|BLUE|RED|BLACK)$/.test(type ?? '')
-      ? 'pistes' : LIFT_TYPES.has(type) ? 'lifts' : null;
+    const colour = /^(?:DOWNHILL_SKIING_)(GREEN|BLUE|RED|BLACK)$/.exec(type ?? '')?.[1]?.toLowerCase();
+    const category = colour ? 'pistes' : LIFT_TYPES.has(type) ? 'lifts' : null;
     if (!category) continue;
     const name = cleanHtml(row.match(/<span\b[^>]*class=["'][^"']*\bnom\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? '');
     const states = [...row.matchAll(/image\/etats\/lp_runway_trail_([a-z_]+)\.svg/gi)].map(match => match[1]);
@@ -365,14 +373,35 @@ export function parseLumiplan(html, resort, now = new Date()) {
     const key = sourceId ? `id:${sourceId}` : `${type}:${normalized(name)}`;
     const previous = records[category].get(key);
     if (previous && (previous.type !== type || previous.state !== states[0])) malformed.add(category);
-    records[category].set(key, { type, state: states[0] });
+    records[category].set(key, { type, colour, state: states[0], row });
   }
   for (const [field, unit] of [['pistes', 'pistes'], ['lifts', 'liften']]) {
     const total = records[field].size;
     if (malformed.has(field) || total < 1 || total > 1000) continue;
+    const items = [...records[field].values()];
+    const available = item => item.state === 'opened' || (evening && item.state === 'scheduled');
+    const open = items.filter(available).length;
+    if (!evening && open === 0) {
+      // Some stations clear live flags just before publishing their evening
+      // bulletin. Beyond the inventory's final closing time keep the last
+      // dated day snapshot instead of writing this transient zero.
+      const schedules = items.flatMap(item => {
+        const hours = cleanHtml(divSections(item.row, 'heure')[0] ?? '');
+        const times = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-–]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hours);
+        return times && times[1] < times[2] ? [{ startsAt: times[1], endsAt: times[2], scheduled: item.state === 'scheduled' }] : [];
+      });
+      const startsLater = schedules.filter(item => item.scheduled);
+      if (startsLater.length && startsLater.every(item => stamp[2] < item.startsAt)) continue;
+      if (schedules.length && schedules.every(item => stamp[2] >= item.endsAt)) continue;
+    }
+    const byColour = field === 'pistes' ? Object.fromEntries(PISTE_COLOURS.map(colour => {
+      const group = items.filter(item => item.colour === colour);
+      return [colour, { open: group.filter(available).length, total: group.length }];
+    })) : null;
     result[field] = {
-      open: [...records[field].values()].filter(record => record.state === 'opened').length,
-      total, date, reportedAt, source: 'Lumiplan', sourceUrl: resort.operationsUrl,
+      open, total, date, operatingDate, period: evening ? 'plan' : 'day',
+      ...(byColour ? { byColour } : {}),
+      reportedAt, source: 'Lumiplan', sourceUrl: evening ? resort.operationsUrl.replace('isSoir=false', 'isSoir=true') : resort.operationsUrl,
       unit, scope: resort.operationsScope, priority: 0, retained: false,
     };
   }

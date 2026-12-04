@@ -65,9 +65,14 @@ export function selectMeasurement(previous, incoming, today, slug) {
 }
 
 function validCounts(value, today, unit, slug) {
-  return provenance(value, slug) && validDate(value.date, today) && value.unit === unit &&
-    Number.isInteger(value.open) && Number.isInteger(value.total) &&
-    value.total > 0 && value.total <= 2000 && value.open >= 0 && value.open <= value.total;
+  if (!provenance(value, slug) || !validDate(value.date, today) || value.unit !== unit ||
+    !Number.isInteger(value.open) || !Number.isInteger(value.total) ||
+    value.total < 1 || value.total > 2000 || value.open < 0 || value.open > value.total) return false;
+  if (value.operatingDate === undefined && value.period === undefined) return true;
+  if (value.period === 'day') return value.operatingDate === value.date;
+  if (value.period !== 'plan' || value.source !== 'Lumiplan') return false;
+  const followingDay = new Date(Date.parse(value.date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+  return value.operatingDate === followingDay;
 }
 
 function validSnowfall(value, today, slug) {
@@ -133,6 +138,16 @@ function equivalent(a, b) {
   return stable(a) === stable(b);
 }
 
+function selectCounts(previous, incoming, today, slug, validate, preserveExisting) {
+  const old = validate(previous, today, slug) ? clean(previous) : null;
+  const current = validate(incoming, today, slug) ? clean(incoming) : null;
+  if (!old || !current) return current || old;
+  const oldDay = old.operatingDate ?? old.date;
+  const currentDay = current.operatingDate ?? current.date;
+  if (oldDay !== currentDay) return currentDay > oldDay ? current : old;
+  return select(old, current, 'date', preserveExisting);
+}
+
 export function mergeStoredReport(previous, live, today, preserveExisting = false) {
   return {
     schemaVersion: 1,
@@ -148,8 +163,8 @@ export function mergeStoredReport(previous, live, today, preserveExisting = fals
         slug,
         measurements: [0, 1].map(i => pick(old?.measurements?.[i], current?.measurements?.[i], validMeasurement)),
         dailyMeasurements: dailyHistory(old, current, today, slug, preserveExisting),
-        pistes: pick(old?.pistes, current?.pistes, validPistes),
-        lifts: pick(old?.lifts, current?.lifts, validLifts),
+        pistes: selectCounts(old?.pistes, current?.pistes, today, slug, validPistes, preserveExisting),
+        lifts: selectCounts(old?.lifts, current?.lifts, today, slug, validLifts, preserveExisting),
         descent: pick(old?.descent, current?.descent, validDescent),
         lastSnowfall: pick(old?.lastSnowfall, current?.lastSnowfall, validSnowfall, 'reportDate')
       };

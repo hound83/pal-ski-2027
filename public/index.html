@@ -204,6 +204,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .bulletin-links a span{font-size:.85em}
 #resorts{gap:0}
 #resorts .resort{
+  position:relative;
   padding:12px 0 15px;
   border:0;
   border-bottom:1px solid var(--rule);
@@ -211,11 +212,17 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   background:transparent;
   box-shadow:none;
 }
-#resorts .resort:first-child{
-  margin-left:-13px;
-  padding-left:10px;
-  border-left:3px solid var(--ridge);
+#resorts .resort:has(.resort-toggle[aria-expanded="true"])::before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 -12px;
+  width:3px;
+  background:var(--resort-accent);
 }
+.resort[data-resort="val-thorens"]{--resort-accent:light-dark(#087da9,#83d4f4)}
+.resort[data-resort="les-menuires"]{--resort-accent:light-dark(#225fbd,#5e9ffc)}
+.resort[data-resort="meribel"]{--resort-accent:light-dark(#087a94,#41c5dc)}
+.resort[data-resort="courchevel"]{--resort-accent:light-dark(#475bad,#a8b7ff)}
 .resort h2{
   font-size:var(--text-heading);
   font-weight:var(--weight-emphasis);
@@ -225,7 +232,16 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .resort-title{align-items:center}
 .pair{grid-template-rows:repeat(4,auto);row-gap:0}
 .pair>div{display:grid;grid-row:1 / span 4;grid-template-rows:subgrid}
-.piste-badge{font-size:var(--text-support);font-weight:400}
+.piste-badge{max-width:100%;margin-left:auto;font-size:var(--text-support);font-weight:400;white-space:normal}
+.piste-summary{display:flex;justify-content:flex-end;align-items:baseline;gap:3px 7px;flex-wrap:wrap}
+.piste-period{font-size:12px;font-weight:var(--weight-emphasis)}
+.piste-levels{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px 9px;margin-top:3px}
+.piste-level{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.piste-dot{width:8px;height:8px;border-radius:50%;border:1px solid transparent;flex-shrink:0}
+.piste-dot.green{background:light-dark(#337b3b,#72c777)}
+.piste-dot.blue{background:light-dark(#235fbc,#77adff)}
+.piste-dot.red{background:light-dark(#b32935,#f97780)}
+.piste-dot.black{background:#111820;border-color:light-dark(#111820,#a4b3bf)}
 .alt,.alt b{
   font-size:var(--text-support);
   font-weight:400;
@@ -348,7 +364,9 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .hero-photo{object-position:63% 55%}
   .bulletin-bar{padding:0 12px}
   .bulletin-links{column-gap:12px}
-  #resorts .resort:first-child{margin-left:-7px;padding-left:4px}
+  #resorts .resort:has(.resort-toggle[aria-expanded="true"])::before{left:-7px}
+  .piste-badge{margin-left:0}
+  .piste-summary,.piste-levels{justify-content:flex-start}
   .forecastgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .snow-resort,.snow-resort+.snow-period{min-height:0}
   .legend label{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:4px}
@@ -363,7 +381,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 }
 @media(prefers-color-scheme:dark){
   body{background:#0b1520}
-  #resorts .resort:first-child{border-left-color:#6cc6e5}
 }
 </style>
 </head>
@@ -476,7 +493,33 @@ function goodDescent(value){return value&&['open','closed'].includes(value.statu
 function normalizeReport(value,retained=false){if(!value||value.snapshot&&!isPreview||!Array.isArray(value.resorts)||value.resorts.length!==R.length)return null;
   return {...value,resorts:value.resorts.map((x,i)=>{x=x||{};const measurements=[0,1].map(j=>{const m=observation(x,j,i);return m?{...m,retained:retained||Boolean(m.retained)}:null});return {...x,measurements,depth:measurements.map(m=>m?.cm??null),pistes:goodPistes(x.pistes)?{...x.pistes,retained:retained||Boolean(x.pistes.retained)}:null,lifts:goodPistes(x.lifts)?{...x.lifts,retained:retained||Boolean(x.lifts.retained)}:null,snow24h:!retained&&goodSnow24h(x.snow24h)?x.snow24h:null,descent:goodDescent(x.descent)?{...x.descent,retained:retained||Boolean(x.descent.retained)}:null,lastSnowfall:goodSnowfall(x.lastSnowfall)?{...x.lastSnowfall,retained:retained||Boolean(x.lastSnowfall.retained)}:null,forecast:retained?null:x.forecast,fresh:retained?[null,null]:x.fresh};})};
 }
-function mergeLocal(next,old){return {...next,resorts:next.resorts.map((x,i)=>{const prior=old?.resorts?.[i];const measurements=[0,1].map(j=>{const fresh=observation(x,j,i),saved=observation(prior,j,i);return saved&&(!fresh||saved.date>fresh.date)?{...saved,retained:true}:fresh});const savedPistes=prior?.pistes,savedLifts=prior?.lifts,savedDescent=prior?.descent,savedSnowfall=prior?.lastSnowfall;return {...x,measurements,depth:measurements.map(m=>m?.cm??null),pistes:goodPistes(savedPistes)&&(!x.pistes||savedPistes.date>x.pistes.date)?{...savedPistes,retained:true}:x.pistes,lifts:goodPistes(savedLifts)&&(!x.lifts||savedLifts.date>x.lifts.date)?{...savedLifts,retained:true}:x.lifts,descent:goodDescent(savedDescent)&&(!x.descent||savedDescent.date>x.descent.date)?{...savedDescent,retained:true}:x.descent,lastSnowfall:goodSnowfall(savedSnowfall)&&(!x.lastSnowfall||savedSnowfall.reportDate>x.lastSnowfall.reportDate)?{...savedSnowfall,retained:true}:x.lastSnowfall};})}}
+function keepLocalCounts(fresh, saved) {
+  if (!goodPistes(saved)) return fresh;
+  if (!goodPistes(fresh)) return { ...saved, retained: true };
+  const savedDay = saved.operatingDate ?? saved.date;
+  const freshDay = fresh.operatingDate ?? fresh.date;
+  const newer = savedDay > freshDay || (savedDay === freshDay && saved.date > fresh.date);
+  return newer ? { ...saved, retained: true } : fresh;
+}
+function mergeLocal(next, old) {
+  return { ...next, resorts: next.resorts.map((current, i) => {
+    const prior = old?.resorts?.[i];
+    const measurements = [0, 1].map(slot => {
+      const fresh = observation(current, slot, i);
+      const saved = observation(prior, slot, i);
+      return saved && (!fresh || saved.date > fresh.date) ? { ...saved, retained: true } : fresh;
+    });
+    const descent = goodDescent(prior?.descent) && (!current.descent || prior.descent.date > current.descent.date)
+      ? { ...prior.descent, retained: true } : current.descent;
+    const lastSnowfall = goodSnowfall(prior?.lastSnowfall) && (!current.lastSnowfall || prior.lastSnowfall.reportDate > current.lastSnowfall.reportDate)
+      ? { ...prior.lastSnowfall, retained: true } : current.lastSnowfall;
+    return {
+      ...current, measurements, depth: measurements.map(value => value?.cm ?? null),
+      pistes: keepLocalCounts(current.pistes, prior?.pistes), lifts: keepLocalCounts(current.lifts, prior?.lifts),
+      descent, lastSnowfall,
+    };
+  }) };
+}
 function readSaved(key){try{return normalizeReport(JSON.parse(localStorage.getItem(key)),true)}catch{return null}}
 function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function currentMeasurement(m){return goodMeasurement(m)&&m.date===report&&!m.retained}
@@ -486,10 +529,40 @@ function trendDelta(m,x,j,i,previousResort){if(!currentMeasurement(m))return nul
 function pastSnow(x,i){const values=[0,1].map(j=>{const value=x?.fresh?.[j];return currentMeasurement(observation(x,j,i))&&Number.isFinite(value)&&value>=0?Math.round(value):null});if(values.some(value=>value!==null)){const equal=values.every(value=>value!==null)&&values[0]===values[1];return {value:equal?values[0]+' cm':values.map(value=>value??'—').join(' / ')+' cm',caption:equal?'':'dal / top',title:'Dal '+(values[0]??'—')+' cm · top '+(values[1]??'—')+' cm'}}const snow=x?.snow24h;return goodSnow24h(snow)&&snow.date===report&&!snow.retained?{value:Math.round(snow.cm)+' cm',caption:'',title:'Laatste 24 uur · '+(snow.source||'')}: {value:'—',caption:'',title:'Geen meting voor de laatste 24 uur'}}
 function defaultDate(){return report<=trip?trip:report<=ret?ret:report}
 function setup(){ $('target').min=report;$('target').max=report>end?report:end;$('target').value=defaultDate();$('target').disabled=report>ret;$('reset').disabled=report>ret; }
-function pisteBadge(p){if(!goodPistes(p))return '<span class="piste-badge unknown">Pistes: onbekend</span>';const saved=p.date!==report||p.retained;const text=saved?`Laatst bekend: ${p.open} / ${p.total} pistes open · ${dateText(p.date)}`:`${p.open} / ${p.total} pistes open${p.open===0?' · gesloten':''}`;return `<span class="piste-badge ${saved?'saved':p.open===0?'closed':''}" title="${escapeHtml((p.source||'Bron')+' · '+dateText(p.date)+reportedTime(p))}">${escapeHtml(text)}</span>`}
+const pisteColours = [['green','Groen'], ['blue','Blauw'], ['red','Rood'], ['black','Zwart']];
+function operationDayLabel(counts) {
+  const operatingDate = counts.operatingDate ?? counts.date;
+  if (operatingDate === report) return 'Vandaag';
+  if (counts.period === 'plan' && operatingDate === dateOffset(report, 1)) return 'Morgen gepland';
+  return 'Laatst bekend · ' + dateText(operatingDate);
+}
+function pisteBadge(p) {
+  if (!goodPistes(p)) return '<span class="piste-badge unknown">Pistes: onbekend</span>';
+  const label = operationDayLabel(p);
+  const planned = p.period === 'plan';
+  const availability = planned ? (label === 'Morgen gepland' ? '' : ' gepland') : ' open';
+  const count = `${p.open} / ${p.total} pistes${availability}${p.open === 0 && !planned ? ' · gesloten' : ''}`;
+  const groups = pisteColours.map(([colour, name]) => ({ colour, name, ...p.byColour?.[colour] }));
+  const validGroups = groups.every(group => Number.isInteger(group.open) && Number.isInteger(group.total) &&
+    group.open >= 0 && group.total >= group.open)
+    && groups.reduce((sum, group) => sum + group.open, 0) === p.open
+    && groups.reduce((sum, group) => sum + group.total, 0) === p.total;
+  const dots = validGroups ? groups.map(({ colour, name, open, total }) =>
+    `<span class="piste-level" role="img" aria-label="${name}: ${open} van ${total}" title="${name}: ${open} van ${total}"><i class="piste-dot ${colour}" aria-hidden="true"></i>${open}/${total}</span>`).join('') : '';
+  const tone = p.retained || label.startsWith('Laatst bekend') ? 'saved' : p.open === 0 ? 'closed' : '';
+  return `<div class="piste-badge ${tone}" title="${escapeHtml((p.source || 'Bron')+' · '+dateText(p.date)+reportedTime(p))}">
+    <div class="piste-summary"><span class="piste-period">${escapeHtml(label)}</span><span>${count}</span></div>
+    ${dots ? `<div class="piste-levels">${dots}</div>` : ''}
+  </div>`;
+}
 function altitudeText(m,i,j){const r=R[i],known=Number.isFinite(m?.elevation)&&m.elevation>0&&m.elevation<6000;if(known){const summit=j?(m.comparable===true?r.mountain:m.station?.replace(/\s*\([^)]*\)\s*$/,'')):'';return m.elevation.toLocaleString('nl-NL')+' m'+(summit?' = '+summit:'')}if(m?.comparable===true)return r.heights[j].toLocaleString('nl-NL')+' m'+(j?' = '+r.mountain:'');return i===2?'ca. '+(Math.round(r.heights[j]/50)*50).toLocaleString('nl-NL')+' m':''}
 function measurementDetails(m){if(!m)return 'Geen meting beschikbaar';const place=m.station?escapeHtml(m.station)+(Number.isFinite(m.elevation)?' ('+m.elevation.toLocaleString('nl-NL')+' m)':'')+' · ':'';return `${Math.round(m.cm)} cm · ${place}${m.retained?'laatst bekend · ':''}${m.dateKind==='bulletin'?'bulletin ':''}${escapeHtml(dateText(m.date)+reportedTime(m))} · ${sourceLink(m)}`}
-function countsDetails(p){return goodPistes(p)?`${p.open} van ${p.total} open · ${p.retained||p.date!==report?'laatst bekend ':''}${escapeHtml(dateText(p.date)+reportedTime(p))} · ${sourceLink(p)}`:'Geen actuele opgave'}
+function countsDetails(p) {
+  if (!goodPistes(p)) return 'Geen actuele opgave';
+  const label = operationDayLabel(p);
+  const status = label === 'Morgen gepland' ? '' : p.period === 'plan' ? ' gepland' : ' open';
+  return `${p.open} van ${p.total}${status} · ${escapeHtml(label)} · ${p.retained ? 'laatst bekende opgave ' : 'opgave '}${escapeHtml(dateText(p.date)+reportedTime(p))} · ${sourceLink(p)}`;
+}
 function dateOffset(date, offset) {
   return new Date((day(date) + offset) * 864e5).toISOString().slice(0, 10);
 }
@@ -660,7 +733,7 @@ function show(){const d=$('target').value||defaultDate(),s=data||(isPreview?norm
   R.forEach((r,i)=>{for(let j=0;j<2;j++){const m=observation(s.resorts[i],j,i),a=m?.cm;scale=Math.max(scale,a||0);for(let n=day(report);n<=day(end);n++){const dd=new Date(n*864e5).toISOString().slice(0,10);scale=Math.max(scale,H(r.history[j],dd)||0,P(r,j,a,dd,projectionValid(m,i))||0)}}});
   scale=Math.ceil(scale/50)*50;const showP=report<=ret,n=v=>Number.isFinite(v)?Math.round(v):'—',pct=v=>Math.max(0,Math.min(100,v/scale*100));
   $('subtitle').textContent=fmt(report)+' '+report.slice(0,4)+' · '+(report<=trip?'Nog '+(day(trip)-day(report))+' dagen tot vertrek':report<=ret?'Reisperiode':'Reis afgelopen');$('olabel').textContent=$('rlabel').textContent=fmt(d);$('scale').textContent='Schaal 0–'+scale+' cm';
-  $('resorts').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},prev=previous?.resorts?.[i],opened=expandedResorts.has(r.slug);return `<section class="resort"><div class="resort-title"><h2><button class="resort-toggle" id="toggle-${r.slug}" aria-expanded="${opened}" aria-controls="details-${r.slug}" title="Extra informatie over ${r.name}">${r.name}</button></h2>${pisteBadge(x.pistes)}</div><div class="pair">${[0,1].map(j=>{const m=observation(x,j,i),a=m?.cm??null,stale=m&&!currentMeasurement(m),h=H(r.history[j],report),o=showP?H(r.history[j],d):null,p=showP?P(r,j,a,d,projectionValid(m,i)):null;const delta=trendDelta(m,x,j,i,prev),tr=delta==null?'':delta>0?'↑':delta<0?'↓':'—',trendTitle=delta===0?'Gelijk aan gisteren':Math.abs(delta)+' cm '+(delta>0?'meer':'minder')+' dan gisteren';const altitude=altitudeText(m,i,j);return `<div class="${j?'top':''}"><div class="alt"><b>${j?'TOP':'DAL'}</b>${altitude?' · '+escapeHtml(altitude):''}</div><div class="numbers"><span><strong>${n(a)}${stale?'*':''}</strong>${tr?` <b class="${delta>0?'up':delta<0?'down':'neutral'}" title="${trendTitle}" aria-label="${trendTitle}">${tr}</b>`:''}</span><span class="historical-values">(<span class="h ${$('hist').checked?'':'muted'}">${n(h)}</span>${showP?` / <span class="o ${$('orange').checked?'':'muted'}">${n(o)}</span> / <span class="p ${$('red').checked?'':'muted'}">${n(p)}</span>`:''})</span></div><div class="bar" aria-label="Sneeuwhoogte ${n(a)} cm${stale?', laatst bekende meting':''}"><div class="fill" style="width:${pct(a||0)}%;opacity:${stale?.5:1}"></div>${[[h,'hist','yellow'],[o,'orange','orange'],[p,'red','red']].map(([v,k,c])=>v!=null&&$(k).checked?`<span class="mark ${c}" style="left:${pct(v)}%"></span>`:'').join('')}</div>${stale?`<small class="measurement-note">* ${m.dateKind==='bulletin'?'Laatste opgave':'Laatst gemeten'} ${escapeHtml(dateText(m.date))}</small>`:''}</div>`}).join('')}</div><div class="resort-extra" id="details-${r.slug}"${opened?'':' hidden'}>${resortDetails(x,i)}${historyDetails(x,i)}</div></section>`}).join('');
+  $('resorts').innerHTML=R.map((r,i)=>{const x=s.resorts[i]||{},prev=previous?.resorts?.[i],opened=expandedResorts.has(r.slug);return `<section class="resort" data-resort="${r.slug}"><div class="resort-title"><h2><button class="resort-toggle" id="toggle-${r.slug}" aria-expanded="${opened}" aria-controls="details-${r.slug}" title="Extra informatie over ${r.name}">${r.name}</button></h2>${pisteBadge(x.pistes)}</div><div class="pair">${[0,1].map(j=>{const m=observation(x,j,i),a=m?.cm??null,stale=m&&!currentMeasurement(m),h=H(r.history[j],report),o=showP?H(r.history[j],d):null,p=showP?P(r,j,a,d,projectionValid(m,i)):null;const delta=trendDelta(m,x,j,i,prev),tr=delta==null?'':delta>0?'↑':delta<0?'↓':'—',trendTitle=delta===0?'Gelijk aan gisteren':Math.abs(delta)+' cm '+(delta>0?'meer':'minder')+' dan gisteren';const altitude=altitudeText(m,i,j);return `<div class="${j?'top':''}"><div class="alt"><b>${j?'TOP':'DAL'}</b>${altitude?' · '+escapeHtml(altitude):''}</div><div class="numbers"><span><strong>${n(a)}${stale?'*':''}</strong>${tr?` <b class="${delta>0?'up':delta<0?'down':'neutral'}" title="${trendTitle}" aria-label="${trendTitle}">${tr}</b>`:''}</span><span class="historical-values">(<span class="h ${$('hist').checked?'':'muted'}">${n(h)}</span>${showP?` / <span class="o ${$('orange').checked?'':'muted'}">${n(o)}</span> / <span class="p ${$('red').checked?'':'muted'}">${n(p)}</span>`:''})</span></div><div class="bar" aria-label="Sneeuwhoogte ${n(a)} cm${stale?', laatst bekende meting':''}"><div class="fill" style="width:${pct(a||0)}%;opacity:${stale?.5:1}"></div>${[[h,'hist','yellow'],[o,'orange','orange'],[p,'red','red']].map(([v,k,c])=>v!=null&&$(k).checked?`<span class="mark ${c}" style="left:${pct(v)}%"></span>`:'').join('')}</div>${stale?`<small class="measurement-note">* ${m.dateKind==='bulletin'?'Laatste opgave':'Laatst gemeten'} ${escapeHtml(dateText(m.date))}</small>`:''}</div>`}).join('')}</div><div class="resort-extra" id="details-${r.slug}"${opened?'':' hidden'}>${resortDetails(x,i)}${historyDetails(x,i)}</div></section>`}).join('');
   R.forEach(r=>{$('toggle-'+r.slug).onclick=()=>{const opened=!expandedResorts.has(r.slug);if(opened)expandedResorts.add(r.slug);else expandedResorts.delete(r.slug);$('toggle-'+r.slug).setAttribute('aria-expanded',String(opened));$('details-'+r.slug).hidden=!opened;}});
   showForecast(s.resorts);
   const resortSources=R.map(r=>`<a href="https://www.les3vallees.com/en/live/weather/${r.slug}" target="_blank" rel="noopener">${r.name}</a>`);

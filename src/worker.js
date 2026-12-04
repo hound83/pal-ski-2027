@@ -6,7 +6,7 @@ import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
 const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
-const CACHE_VERSION = 'fourteen-day-history-v9';
+const CACHE_VERSION = 'dated-piste-planning-v10';
 const METEO_CACHE_SECONDS = 3600;
 const PRODUCTION_ORIGIN = 'https://pal-ski-2027.hound83.workers.dev';
 const CONNECTIONS_CACHE_SECONDS = 120;

@@ -144,6 +144,26 @@ test('daily history keeps fourteen days while an older last-valid observation st
   assert.equal(meribel(later).measurements[0].date,'2026-12-18');
 });
 
+test('the saved next-day piste plan survives late day updates and is replaced by the new ski day report', () => {
+  const counts = {
+    date: '2026-12-04', operatingDate: '2026-12-05', period: 'plan',
+    open: 15, total: 78, priority: 0, unit: 'pistes', source: 'Lumiplan',
+    sourceUrl: 'https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=true&lang=fr&station=meribel',
+    reportedAt: '2026-12-04T17:27:00Z',
+  };
+  const makeReport = pistes => report([null, null], { pistes });
+  const planned = mergeStoredReport(null, makeReport(counts), '2026-12-04');
+  const late = mergeStoredReport(planned, makeReport({
+    ...counts, open: 0, operatingDate: '2026-12-04', period: 'day', reportedAt: '2026-12-04T18:15:00Z',
+  }), '2026-12-04');
+  assert.equal(meribel(late).pistes.open, 15);
+  const newDay = mergeStoredReport(late, makeReport({
+    ...counts, open: 17, date: '2026-12-05', period: 'day', reportedAt: '2026-12-05T08:30:00Z',
+  }), '2026-12-05');
+  assert.equal(meribel(newDay).pistes.open, 17);
+  assert.equal(meribel(newDay).pistes.period, 'day');
+});
+
 test('lift and descent state remains dated on failure while 24h snowfall is never reused', () => {
   const live=report();
   live[0].lifts={...live[0].pistes,open:0,total:43,unit:'liften'};

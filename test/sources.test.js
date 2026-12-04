@@ -301,6 +301,32 @@ test('scheduled summary totals and non-alpine activities do not become open pist
   assert.equal(report.pistes.total, 78, 'includes closed/out-of-season inventory but excludes Nordic routes, snowparks and links');
 });
 
+test('the published evening phase counts scheduled piste colours and lifts for the next ski day', () => {
+  const night = operations().replace(
+    '<span class="intro_maj">Mis à jour le 04/12/2026 à 14:42</span>',
+    '<div class="maj_soir"><span class="intro_maj">Mis à jour le 04/12/2026 à 18:27</span></div>',
+  ).replaceAll('lp_runway_trail_opened.svg', 'lp_runway_trail_scheduled.svg');
+  const report = parseLumiplan(night, RESORTS[0], new Date('2026-12-04T18:30:00Z'));
+  assert.deepEqual([report.pistes.open, report.pistes.total, report.lifts.open, report.lifts.total], [59, 84, 23, 29]);
+  assert.equal(report.pistes.date, '2026-12-04');
+  assert.equal(report.pistes.operatingDate, '2026-12-05');
+  assert.equal(report.lifts.period, 'plan');
+  assert.equal(new URL(report.pistes.sourceUrl).searchParams.get('isSoir'), 'true');
+  assert.deepEqual(report.pistes.byColour, {
+    green: { open: 11, total: 12 }, blue: { open: 28, total: 35 },
+    red: { open: 19, total: 29 }, black: { open: 1, total: 8 },
+  });
+});
+
+test('an all-closed live inventory after its final operating time does not erase the day count', () => {
+  const closed = operations().replace('14:42', '18:15')
+    .replaceAll('lp_runway_trail_opened.svg', 'lp_runway_trail_closed.svg')
+    .replaceAll(/(<span class="nom">[^<]*<\/span>)/g, '$1<div class="heure"><span>09:00</span> - <span>16:45</span></div>');
+  const report = parseLumiplan(closed, RESORTS[0], new Date('2026-12-04T18:30:00Z'));
+  assert.equal(report.pistes, null);
+  assert.equal(report.lifts, null);
+});
+
 test('duplicate inventory rows are counted once and contradictory copies fail closed', () => {
   const source = operations();
   const row = source.split('\n').find(line => line.startsWith('<div class="POI_info">'));

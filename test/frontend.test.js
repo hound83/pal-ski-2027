@@ -38,7 +38,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(nextDay,/5 december<\/td><td>—<\/td><td>—<\/td>/,'Starting data must not fill future gaps');
   assert.match(node('resorts').innerHTML,/0 \/ 72 pistes open · gesloten/);
   assert.match(node('resorts').innerHTML,/Pistes: onbekend/);
-  let meribel=node('resorts').innerHTML.match(/<section class="resort">(?:(?!<section)[\s\S])*?toggle-meribel[\s\S]*?<\/section>/)[0];
+  let meribel=node('resorts').innerHTML.match(/<section class="resort" data-resort="meribel">[\s\S]*?<\/section>/)[0];
   assert.match(meribel,/<strong>20<\/strong>/);
   assert.match(meribel,/<strong>145<\/strong>/);
   assert.doesNotMatch(meribel,/resortopgave|Reservebron/);
@@ -98,7 +98,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   fixture.resorts[2].measurements=[{cm:49,station:'Méribel-Mottaret Centre',elevation:1800},{cm:145,station:'Saulire (Mottaret)',elevation:2700}].map(m=>({...m,date:'2026-12-04',dateKind:'bulletin',reportedAt:null,source:'Lumiplan',sourceUrl:'https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=meribel',comparable:false,priority:0.5,retained:false}));
   fixture.resorts[2].fresh=[null,null];fixture.resorts[2].snow24h=null;
   await vm.runInContext('refresh()',ctx);
-  meribel=node('resorts').innerHTML.match(/<section class="resort">(?:(?!<section)[\s\S])*?toggle-meribel[\s\S]*?<\/section>/)[0];
+  meribel=node('resorts').innerHTML.match(/<section class="resort" data-resort="meribel">[\s\S]*?<\/section>/)[0];
   assert.match(meribel,/<strong>49<\/strong>/);
   assert.match(meribel,/>Méribel<\/button>/);
   assert.doesNotMatch(meribel,/>Méribel Centre<\/button>/);
@@ -113,5 +113,12 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(vm.runInContext('Number.isFinite(P(R[2],1,145,trip,projectionValid(data.resorts[2].measurements[1],2)))',ctx),true);
   assert.doesNotMatch(meribel,/cm meer dan gisteren|cm minder dan gisteren/,'A station change must not create a false snow trend');
   assert.equal(vm.runInContext('pastSnow(data.resorts[2],2).value',ctx),'—','Depth does not invent a rolling24h total');
+  ctx.eveningPistes={open:63,total:84,date:'2026-12-04',operatingDate:'2026-12-05',period:'plan',source:'Lumiplan',
+    byColour:{green:{open:11,total:12},blue:{open:29,total:35},red:{open:20,total:29},black:{open:3,total:8}}};
+  const badge=vm.runInContext('pisteBadge(eveningPistes)',ctx);
+  assert.match(badge,/Morgen gepland[\s\S]*63 \/ 84 pistes/);
+  assert.match(badge,/Groen: 11 van 12/);
+  assert.match(badge,/Zwart: 3 van 8/);
+  assert.match(vm.runInContext("report='2026-12-05'; const label=operationDayLabel(eveningPistes); report='2026-12-04'; label",ctx),/^Vandaag$/);
   const beacon=html.match(/data-cf-beacon='([^']+)'/g);assert.equal(beacon.length,1);assert.match(beacon[0],/dad22e4923274ec2b9f8192950dab283/);
 });
