@@ -1,5 +1,9 @@
 # PAL Ski 2027 – Snow Tracker
 
+⛷️ **[Open PAL Ski 2027 – Snow Tracker](https://pal-ski-2027.hound83.workers.dev)**
+
+Hosted on Cloudflare Workers.
+
 Open public/index.html for an offline preview, or deploy the full Worker for live updates.
 
 ## Cloudflare
