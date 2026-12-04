@@ -6,7 +6,7 @@ Hosted on Cloudflare Workers. A compact Dutch snow dashboard for the PAL trip, 3
 
 ## In the app
 
-- Snow depth in the valley and at the top for Val Thorens, Les Menuires, Méribel Centre and Courchevel.
+- Snow depth in the valley and at the top for Val Thorens, Les Menuires, Méribel and Courchevel.
 - Historical markers, an adjustable projection date and trends compared with yesterday.
 - Snowfall in the last 24 hours and the forecast for the coming seven days.
 - Open pistes / total, with extra village details: pistes, lifts, valley descent, last snowfall, measurement dates, sources and official webcams.
@@ -21,7 +21,22 @@ The initial saved observations include the actual [Sneeuwhoogte.nl resort report
 
 Official values are checked against their reported station. For Méribel, the already-fetched official Lumiplan bulletin also provides a live snow-depth fallback: Alpina station / altitude first, then Mottaret Centre (1800 m) / Saulire (2700 m) for any missing height. A newer bulletin depth also takes precedence over an older primary report. These nearby same-area observations are deliberately accepted as a practical valley/top indication. Each value keeps its actual station and altitude, shown in the card and expanded details. The bulletin date is labelled as a bulletin date, not an exact measurement timestamp.
 
-Sneeuwhoogte.nl publishes resort-level valley/mountain figures without specifying the exact measuring stations. Those saved values keep their source/date; Méribel shows an approximate altitude if the source omits it. Nearby or generic observations keep their actual location. Méribel uses its current valley/top report as a practical area indication for the projection, even when it comes from Mottaret / Saulire. On equal report dates, the official station takes priority, then the official area fallback, then the saved secondary report.
+Sneeuwhoogte.nl publishes resort-level valley/mountain figures without specifying the exact measuring stations. Those saved values keep their source/date; Méribel shows an approximate altitude if the source omits it. Nearby or generic observations keep their actual location. Méribel uses its current valley/top report as a practical area indication for the projection, even when it comes from Mottaret / Saulire. On equal report dates, the official station takes priority, then the official area fallback, then Météo-France, then the saved secondary report.
+
+### Météo-France reserve observations
+
+The public [Météo-France partner snow network](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique) supplies an additional valley-depth observation for each resort. One annual CSV download serves all four resorts; the Worker caches the parsed snapshot for one hour. The archive is public and requires no API key. Attribution is retained through the source link.
+
+| Resort | WMO station ID | Actual station elevation |
+| --- | --- | --- |
+| Val Thorens | 07918 | 2283 m |
+| Les Menuires | 07889 | 1800 m |
+| Méribel (Mottaret observation) | 07892 | 1700 m |
+| Courchevel | 07893 | 1780 m |
+
+Snow depth is converted from metres to centimetres. The individual record's `validity_time` determines its observation date/time; file-production and download times do not make an older observation current. On equal report dates, priority is exact official resort, official Lumiplan area fallback, Météo-France, then the saved Sneeuwhoogte report. A more recent valid observation date takes precedence. Selection happens independently per height.
+
+The archive's summit field has no confirmed matching station identity, so this adapter contributes valley depth only. It does not derive 24-hour snow or a last-snowfall date from the total depth. Original measurement times and station metadata remain intact in durable storage. Missing or invalid source fields cannot erase a previous valid report.
 
 Live piste and lift counts come from the official resort bulletins distributed through [Lumiplan](https://www.lumiplan.com/smart-tourism-ski/stations-temps-reel). Only entries reported as open count as open; a planned opening is not counted. Counts use the individual bulletin's resort coverage. Unknown counts are distinct from zero open. Previously saved opening and valley-descent reports retain their original date and source.
 
@@ -56,7 +71,11 @@ Open public/index.html directly for the explicitly dated offline demo. The deplo
 
 ## Verification
 
-npm test includes source parser tests based on captured HTML extracts, date/station/zero validation, source-priority and partial-failure tests, bounded daily history, frontend behavior, and a Workerd/Miniflare integration test. The integration test writes to SQLite, stops the runtime, restarts it with the same storage and failed upstream sources, and verifies the original observations survive. It also checks that public POST requests cannot write observations.
+npm test includes source parser tests based on captured HTML/CSV extracts, compressed-archive parsing, date/station/zero validation, source-priority and partial-failure tests, bounded daily history, frontend behavior, and a Workerd/Miniflare integration test. The integration test writes to SQLite, stops the runtime, restarts it with the same storage and failed upstream sources, and verifies the original observations survive. It also checks that public POST requests cannot write observations.
 
 Live source pages can change their HTML. Parsers fail closed and use the backup or saved observation instead of silently assigning unrelated values. Source and date remain available by opening the village details.
 
+
+## Continue development in Work
+
+See [WORK_HANDOFF.md](WORK_HANDOFF.md) for the current behavior, deployment workflow, user preferences and the proposed Val Thorens styling awaiting approval.

@@ -35,7 +35,7 @@ function currentDatedHtml(text) {
 function runtimeOptions(persistPath, outboundService, withStorage = true) {
   const options = {
     name: 'pal-ski-persistence-test',
-    modules: [...['worker.js', 'sources.js', 'observations.js'].map(file => ({
+    modules: [...['worker.js', 'sources.js', 'observations.js', 'meteo-france.js'].map(file => ({
       type: 'ESModule', path: join(root, 'src', file),
     })), {
       // Wrangler bundles JSON imports. Model the same default export in the
@@ -262,5 +262,55 @@ test('a missing storage binding still serves dated captured observations without
   } finally {
     if (runtime) await runtime.dispose();
     await rm(persistPath,{recursive:true,force:true});
+  }
+});
+
+test('one Météo-France archive supplies four fallback valleys and survives a runtime restart', { timeout: 60000 }, async () => {
+  const persistPath = await mkdtemp(join(tmpdir(), 'pal-ski-mf-'));
+  const observedAt = new Date(Date.now() - 1000).toISOString();
+  const archive = 'geo_id_wmo;Altitude;validity_time;ht_neige\n' + [
+    ['7918', 2283, 0.60], ['7889', 1800, 0.23], ['7892', 1700, 0.26], ['7893', 1780, 0.46],
+  ].map(([id, elevation, metres]) => `${id};${elevation};${observedAt};${metres}`).join('\n') + '\n';
+  let archiveRequests = 0, failed = false, runtime;
+  const upstream = async request => {
+    const url = new URL(request.url);
+    if (url.hostname === 'meteofrance.s3.sbg.io.cloud.ovh.net') {
+      archiveRequests++;
+      if (!failed) return new Response(archive, { headers: { 'Content-Type': 'text/csv' } });
+    }
+    return new Response('Source unavailable', { status: 503 });
+  };
+  try {
+    runtime = new miniflare.Miniflare(runtimeOptions(persistPath, upstream));
+    const live = await (await runtime.dispatchFetch('https://ski.example/api/report')).json();
+    assert.equal(archiveRequests, 1, 'four resort cards share one national archive request');
+    assert.equal(live.persistence, 'durable');
+    assert.deepEqual(live.resorts.map(resort => resort.measurements[0].cm), [60, 23, 26, 46]);
+    for (const resort of live.resorts) {
+      assert.equal(resort.measurements[0].source, 'Météo-France');
+      assert.equal(resort.measurements[0].observedAt, observedAt);
+      assert.equal(resort.measurements[0].reportedAt, observedAt);
+      assert.equal(resort.measurements[0].retained, false);
+      assert.equal(resort.measurements[1].source, 'Sneeuwhoogte.nl', 'MF valley data must not replace the independently saved top');
+      assert.deepEqual(resort.fresh, [null, null]);
+      assert.equal(resort.snow24h, null);
+      assert.equal(resort.sourceStatus.meteoFrance.status, 'parsed');
+    }
+    await runtime.dispose(); runtime = null;
+    failed = true;
+    runtime = new miniflare.Miniflare(runtimeOptions(persistPath, upstream));
+    const saved = await (await runtime.dispatchFetch('https://ski.example/api/report')).json();
+    assert.ok(archiveRequests > 1, 'restart attempts a live source again');
+    assert.deepEqual(saved.resorts.map(resort => resort.measurements[0].cm), [60, 23, 26, 46]);
+    for (const resort of saved.resorts) {
+      assert.equal(resort.measurements[0].source, 'Météo-France');
+      assert.equal(resort.measurements[0].observedAt, observedAt);
+      assert.equal(resort.measurements[0].retained, true);
+      assert.equal(resort.sourceStatus.meteoFrance.status, 'unavailable');
+      assert.equal(resort.snow24h, null);
+    }
+  } finally {
+    if (runtime) await runtime.dispose();
+    await rm(persistPath, { recursive: true, force: true });
   }
 });

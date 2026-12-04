@@ -1,10 +1,13 @@
 import { RESORTS, collectResort, parisDate } from './sources.js';
-import { mergeStoredReport, seedStoredReport, applyStoredReport, validDate } from './observations.js';
+import { mergeStoredReport, seedStoredReport, applyStoredReport, selectMeasurement, validDate } from './observations.js';
+import { fetchMeteoFrance } from './meteo-france.js';
 import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
 const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
-const CACHE_VERSION = 'meribel-area-fallback-v5';
+const CACHE_VERSION = 'meteo-france-fallback-v6';
+const METEO_CACHE_SECONDS = 3600;
+const PRODUCTION_ORIGIN = 'https://pal-ski-2027.hound83.workers.dev';
 
 // This binding is private to the Worker. No public route accepts observations.
 // SQLite-backed Durable Objects support this transactional key/value interface.
@@ -34,9 +37,58 @@ export class SnowObservations {
   }
 }
 
-export async function buildReport(env, { now = new Date(), fetchFn = fetch } = {}) {
+// Cache the small parsed snapshot, so a busy page does not repeatedly download
+// and decompress the national annual archive. Observation times stay unchanged.
+async function meteoFranceReport({ now, fetchFn, sourceCache, sourceCacheOrigin, waitUntil }) {
+  const key = new Request(`${sourceCacheOrigin}/api/source-cache/meteo-france?year=${parisDate(now).slice(0, 4)}&schema=1`);
+  if (sourceCache) {
+    try {
+      const response = await sourceCache.match(key);
+      if (response) {
+        const saved = await response.json();
+        const age = now.getTime() - Date.parse(saved.downloadedAt);
+        if (saved.schemaVersion === 1 && age >= 0 && age < METEO_CACHE_SECONDS * 1000 && Array.isArray(saved.report?.resorts)) {
+          return { ...saved.report, sourceStatus: { ...saved.report.sourceStatus, cache: 'hit' } };
+        }
+      }
+    } catch { /* A cache failure must not stop live sources. */ }
+  }
+  const report = await fetchMeteoFrance({ now, fetchFn });
+  if (sourceCache && report.resorts.some(resort => resort.measurements.some(Boolean))) {
+    const response = Response.json({ schemaVersion: 1, downloadedAt: now.toISOString(), report }, {
+      headers: { 'Cache-Control': `public, max-age=${METEO_CACHE_SECONDS}` },
+    });
+    const saving = sourceCache.put(key, response).catch(() => {});
+    if (waitUntil) waitUntil(saving); else await saving;
+  }
+  return report;
+}
+
+export async function buildReport(env, {
+  now = new Date(), fetchFn = fetch, sourceCache = null,
+  sourceCacheOrigin = PRODUCTION_ORIGIN, waitUntil = null,
+} = {}) {
   const date = parisDate(now);
-  const resorts = await Promise.all(RESORTS.map(resort => collectResort(resort, { now, fetchFn })));
+  const [collected, meteoFrance] = await Promise.all([
+    Promise.all(RESORTS.map(resort => collectResort(resort, { now, fetchFn }))),
+    meteoFranceReport({ now, fetchFn, sourceCache, sourceCacheOrigin, waitUntil }),
+  ]);
+  const resorts = collected.map(resort => {
+    const alternative = meteoFrance.resorts.find(record => record.slug === resort.slug);
+    const measurements = [0, 1].map(slot => selectMeasurement(
+      resort.measurements[slot], alternative?.measurements[slot], date, resort.slug,
+    ));
+    return {
+      ...resort,
+      measurements,
+      fresh: resort.fresh.map((value, slot) => measurements[slot] === resort.measurements[slot] ? value : null),
+      sourceStatus: { ...resort.sourceStatus, meteoFrance: {
+        ...meteoFrance.sourceStatus,
+        observationAt: alternative?.measurements[0]?.observedAt ?? null,
+        station: alternative?.measurements[0]?.station ?? null,
+      } },
+    };
+  });
   // The same captured fallback is available while central storage is unreachable.
   // It is still marked retained; only a successful live source makes data fresh.
   let state = seedStoredReport(null, initialObservations, date);
@@ -69,7 +121,7 @@ export default {
     const key = new Request(url.origin + '/api/report?schema=' + CACHE_VERSION + '&date=' + parisDate());
     let response = await caches.default.match(key);
     if (!response) {
-      response = Response.json(await buildReport(env), { headers: { 'Cache-Control': 'public, max-age=900' } });
+      response = Response.json(await buildReport(env, { sourceCache: caches.default, sourceCacheOrigin: url.origin, waitUntil: promise => ctx.waitUntil(promise) }), { headers: { 'Cache-Control': 'public, max-age=900' } });
       ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
     }
     return request.method === 'HEAD' ? new Response(null, { status: response.status, headers: response.headers }) : response;
@@ -77,7 +129,7 @@ export default {
 
   async scheduled(_controller, env, ctx) {
     // Capture observations even when nobody has the app open.
-    ctx.waitUntil(buildReport(env));
+    ctx.waitUntil(buildReport(env, { sourceCache: caches.default, waitUntil: promise => ctx.waitUntil(promise) }));
   }
 };
 

@@ -87,6 +87,9 @@ test('frontend keeps the overview simple and preserves valid observations throug
   await vm.runInContext('refresh()',ctx);
   meribel=node('resorts').innerHTML.match(/<section class="resort">(?:(?!<section)[\s\S])*?toggle-meribel[\s\S]*?<\/section>/)[0];
   assert.match(meribel,/<strong>49<\/strong>/);
+  assert.match(meribel,/>Méribel<\/button>/);
+  assert.doesNotMatch(meribel,/>Méribel Centre<\/button>/);
+  assert.match(node('sources').innerHTML,/Météo-France/);
   assert.match(meribel,/DAL<\/b> · 1\.800 m/);
   assert.match(meribel,/TOP<\/b> · 2\.700 m = Saulire/);
   assert.match(meribel,/Méribel-Mottaret Centre \(1\.800 m\)/);

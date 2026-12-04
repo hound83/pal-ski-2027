@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { mergeStoredReport, seedStoredReport, applyStoredReport, validDate } from '../src/observations.js';
+import { mergeStoredReport, seedStoredReport, applyStoredReport, selectMeasurement, validDate } from '../src/observations.js';
 
 const initialObservations = JSON.parse(await readFile(new URL('../data/initial-observations.json', import.meta.url), 'utf8'));
 
@@ -326,4 +326,113 @@ test('nearby snow provenance is bound to the exact resort bulletin, including sa
     const [,,result] = applyStoredReport([],saved,today);
     assert.deepEqual(result.previousMeasurements,[null,null]);
   }
+});
+
+const meteoFrance = (overrides = {}) => ({
+  cm:26,date:today,reportedAt:'2026-12-04T08:17:00.000Z',observedAt:'2026-12-04T08:17:00.000Z',
+  fetchedAt:'2026-12-04T12:00:00.000Z',source:'Météo-France',
+  sourceUrl:'https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique',
+  stationId:'07892',station:'Méribel Mottaret',elevation:1700,comparable:false,
+  priority:0.75,dateKind:'measurement',retained:false,...overrides,
+});
+
+test('Météo-France depth is accepted only for its mapped resort and exact dataset URL', () => {
+  for (const [slug,stationId] of Object.entries({
+    'val-thorens':'07918','les-menuires':'07889',meribel:'07892',courchevel:'07893',
+  })) {
+    const reading = meteoFrance({stationId});
+    assert.equal(selectMeasurement(null,reading,today,slug),reading);
+    assert.equal(selectMeasurement(null,reading,today,'unmapped-resort'),null);
+  }
+  const sourceUrl = meteoFrance().sourceUrl;
+  for (const override of [
+    {stationId:'07918'},{stationId:7892},{stationId:null},
+    {sourceUrl:sourceUrl.replace('https:','http:')},
+    {sourceUrl:sourceUrl.replace('www.data.gouv.fr','www.data.gouv.fr.example')},
+    {sourceUrl:sourceUrl.replace('/datasets/','/other/')},
+    {sourceUrl:sourceUrl+'?station=07892'},
+    {sourceUrl:sourceUrl+'#other'},
+    {sourceUrl:sourceUrl.replace('https://','https://other@')},
+    {sourceUrl:official().sourceUrl},
+  ]) {
+    const bad = meteoFrance(override);
+    assert.equal(selectMeasurement(null,bad,today,'meribel'),null);
+    const rejected = meribel(mergeStoredReport(null,report([bad,null]),today));
+    assert.deepEqual(rejected.measurements,[null,null]);
+    assert.deepEqual(rejected.dailyMeasurements,{});
+  }
+});
+
+test('Météo-France uses the actual Paris observation day and rejects missing, future or invalid observation metadata', () => {
+  const overnight = meteoFrance({date:today,observedAt:'2026-12-03T23:30:00.000Z',reportedAt:'2026-12-03T23:30:00.000Z'});
+  assert.equal(selectMeasurement(null,overnight,today,'meribel'),overnight,'Paris day may differ from the UTC day');
+  for (const override of [
+    {cm:-99},{cm:null},{cm:NaN},{cm:2001},
+    {date:'2026-12-05'},{date:'2026-02-31'},
+    {observedAt:null},{observedAt:'invalid'},
+    {observedAt:'2026-12-03T08:17:00.000Z',reportedAt:'2026-12-03T08:17:00.000Z'},
+    {observedAt:'2026-12-04T13:00:00.000Z',reportedAt:'2026-12-04T13:00:00.000Z'},
+    {reportedAt:'2026-12-04T11:00:00.000Z'},{fetchedAt:null},
+  ]) assert.equal(selectMeasurement(null,meteoFrance(override),today,'meribel'),null,JSON.stringify(override));
+  assert.equal(selectMeasurement(null,meteoFrance({cm:0}),today,'meribel').cm,0);
+});
+
+test('live measurement selection ranks same-day sources and never freshens an old observation by fetching it again', () => {
+  const candidates = [official(),nearbyMeasurement(),meteoFrance(),measurement()];
+  for (const [index,preferred] of candidates.entries()) {
+    for (const other of candidates.slice(index+1)) {
+      assert.equal(selectMeasurement(preferred,other,today,'meribel'),preferred);
+      assert.equal(selectMeasurement(other,preferred,today,'meribel'),preferred);
+    }
+  }
+  const latest = meteoFrance();
+  const oldPrimary = official({date:'2026-12-03'});
+  assert.equal(selectMeasurement(oldPrimary,latest,today,'meribel'),latest);
+  const oldMeteo = meteoFrance({date:'2026-12-03',observedAt:'2026-12-03T08:17:00.000Z',
+    reportedAt:'2026-12-03T08:17:00.000Z',fetchedAt:'2026-12-05T12:00:00.000Z'});
+  assert.equal(selectMeasurement(latest,oldMeteo,'2026-12-05','meribel'),latest);
+  const later = meteoFrance({cm:28,observedAt:'2026-12-04T10:00:00.000Z',reportedAt:'2026-12-04T10:00:00.000Z'});
+  assert.equal(selectMeasurement(latest,later,today,'meribel'),later);
+  assert.equal(selectMeasurement(later,latest,today,'meribel'),later);
+  assert.equal(selectMeasurement(latest,null,today,'meribel'),latest);
+  assert.equal(selectMeasurement(latest,meteoFrance({cm:-99}),today,'meribel'),latest);
+});
+
+test('Météo-France depth, timestamps and station metadata survive storage and outages with dated history', () => {
+  const older = meteoFrance({cm:24,date:'2026-12-03',observedAt:'2026-12-03T08:17:00.000Z',reportedAt:'2026-12-03T08:17:00.000Z'});
+  const first = mergeStoredReport(null,report([older,null],{pistes:null,lastSnowfall:null}),today);
+  const current = report([meteoFrance(),null],{pistes:null,lastSnowfall:null});
+  const saved = mergeStoredReport(first,current,today);
+  const [,,live] = applyStoredReport(current,saved,today);
+  assert.equal(live.measurements[0].retained,false);
+  assert.equal(live.previousMeasurements[0].observedAt,older.observedAt);
+  const [,,failed] = applyStoredReport([],saved,'2026-12-05');
+  const {retained,...rest} = failed.measurements[0];
+  const {retained:ignored,...expected} = meteoFrance();
+  assert.equal(retained,true);
+  assert.deepEqual(rest,expected);
+  assert.deepEqual(failed.previousMeasurements[0],expected);
+  assert.deepEqual(failed.fresh,[null,null]);
+  assert.equal(failed.snow24h,null);
+  assert.equal(failed.forecast,null);
+  const wrongHistory = {schemaVersion:1,resorts:[{slug:'meribel',dailyMeasurements:{
+    '2026-12-03':[{...older,stationId:'07918'},null],
+  }}]};
+  assert.deepEqual(applyStoredReport([],wrongHistory,today)[2].previousMeasurements,[null,null]);
+});
+
+test('Météo-France snow-depth support does not authorize operations, last-snowfall or 24h fields', () => {
+  const source = meteoFrance();
+  const current = report([source,null],{
+    pistes:{...source,open:12,total:50,unit:'pistes'},
+    lifts:{...source,open:10,total:20,unit:'liften'},
+    descent:{...source,status:'open'},
+    lastSnowfall:{...source,date:'2026-12-03',reportDate:today},
+    snow24h:{...source,cm:5},
+  });
+  const saved = mergeStoredReport(null,current,today);
+  const [,,result] = applyStoredReport(current,saved,today);
+  assert.equal(result.measurements[0].cm,26);
+  for (const field of ['pistes','lifts','descent','lastSnowfall','snow24h']) assert.equal(result[field],null,field);
+  assert.equal('snow24h' in meribel(saved),false);
 });

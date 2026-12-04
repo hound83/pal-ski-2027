@@ -1,6 +1,12 @@
 // Only source observations are retained. Forecasts and demo data never enter this store.
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SLUGS = ['val-thorens', 'les-menuires', 'meribel', 'courchevel'];
+const METEO_FRANCE_STATIONS = {
+  'val-thorens': '07918', 'les-menuires': '07889', meribel: '07892', courchevel: '07893',
+};
+const observationDay = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
+});
 
 export function validDate(value, today) {
   if (typeof value !== 'string' || !DAY.test(value)) return false;
@@ -26,9 +32,31 @@ function clean(value) {
   return observation;
 }
 
+function meteoFranceMeasurement(value, slug) {
+  try {
+    const url = new URL(value.sourceUrl);
+    if (url.origin !== 'https://www.data.gouv.fr' || url.pathname !== '/datasets/archive-reseau-nivo-meteorologique'
+        || url.search || url.hash || url.username || url.password
+        || typeof value.stationId !== 'string' || value.stationId !== METEO_FRANCE_STATIONS[slug]) return false;
+    const observed = Date.parse(value.observedAt);
+    const fetched = Date.parse(value.fetchedAt);
+    return typeof value.observedAt === 'string' && Number.isFinite(observed) && Number.isFinite(fetched)
+      && new Date(observed).toISOString() === value.observedAt && value.reportedAt === value.observedAt
+      && observed <= fetched && observationDay.format(new Date(observed)) === value.date;
+  } catch { return false; }
+}
+
 function validMeasurement(value, today, slug) {
-  return provenance(value, slug) && validDate(value.date, today) &&
+  const validSource = value?.source === 'Météo-France' ? meteoFranceMeasurement(value, slug) : provenance(value, slug);
+  return validSource && validDate(value.date, today) &&
     Number.isFinite(value.cm) && value.cm >= 0 && value.cm <= 2000;
+}
+
+// Reuse the same dated, validated choice for simultaneously fetched sources.
+// Unlike the storage path, retain the input metadata and live retained flag.
+export function selectMeasurement(previous, incoming, today, slug) {
+  return select(validMeasurement(previous, today, slug) ? previous : null,
+    validMeasurement(incoming, today, slug) ? incoming : null);
 }
 
 function validCounts(value, today, unit, slug) {
