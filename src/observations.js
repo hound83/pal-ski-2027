@@ -108,14 +108,22 @@ function dailyHistory(previous, current, today, slug, preserveExisting) {
   return Object.fromEntries(Object.entries(days).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-// Fetch time never makes an old observation newer. On the same day the official
-// station remains preferred, even if a generic resort report was fetched later.
+function sourcePriority(value) {
+  // The chosen Méribel valley point is Mottaret. Recognize archived readings
+  // with their original priority as well as newly fetched observations.
+  if (value.source === 'Lumiplan' && value.elevation === 1800 && value.station === 'Méribel-Mottaret Centre') return -2;
+  if (value.source === 'Météo-France' && value.elevation === 1700 && value.stationId === '07892') return -1;
+  return value.priority ?? 1;
+}
+
+// Fetch time never makes an old observation newer. Source preference only
+// breaks ties between readings for the same day.
 function select(previous, incoming, dateKey = 'date', preserveExisting = false) {
   if (!incoming) return previous;
   if (!previous) return incoming;
   if (incoming[dateKey] !== previous[dateKey]) return incoming[dateKey] > previous[dateKey] ? incoming : previous;
-  const previousPriority = previous.priority ?? 1;
-  const incomingPriority = incoming.priority ?? 1;
+  const previousPriority = sourcePriority(previous);
+  const incomingPriority = sourcePriority(incoming);
   if (previousPriority !== incomingPriority) return incomingPriority < previousPriority ? incoming : previous;
   if (previous.reportedAt && incoming.reportedAt && previous.reportedAt !== incoming.reportedAt) {
     return incoming.reportedAt > previous.reportedAt ? incoming : previous;

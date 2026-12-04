@@ -43,7 +43,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(meribel,/<strong>145<\/strong>/);
   assert.doesNotMatch(meribel,/resortopgave|Reservebron/);
   assert.doesNotMatch(meribel,/Mont Vallon|2\.952/,'Backup must not claim exact official station');
-  assert.match(meribel,/DAL<\/b> · ca\. 1\.450 m/,'Méribel keeps a practical altitude when the report omits it');
+  assert.match(meribel,/DAL<\/b><\/div>/,'Generic Méribel snow cannot be assigned a station height');
   assert.match(meribel,/TOP<\/b> · ca\. 2\.950 m/);
   assert.match(meribel,/26 november/);
   assert.doesNotMatch(node('resorts').innerHTML,/>\?<\/b>/,'Unknown trend has no question mark');
@@ -72,14 +72,14 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(meribel,/id="details-meribel" hidden/);
   node('toggle-meribel').onclick();assert.equal(node('details-meribel').hidden,false);assert.equal(node('toggle-meribel')['aria-expanded'],'true');
   vm.runInContext('show()',ctx);assert.match(node('resorts').innerHTML,/id="details-meribel">/,'Expanded panel remains open after rendering');
-  assert.equal(vm.runInContext('projectionValid(data.resorts[2].measurements[0],2)',ctx),true,'Méribel accepts a current area depth for its practical projection');
-  assert.equal(vm.runInContext('projectionValid(data.resorts[0].measurements[0],0)',ctx),true);
+  assert.equal(vm.runInContext('projectionValid(data.resorts[2].measurements[0],R[2],0)',ctx),false,'Generic Méribel snow cannot be projected against a specific altitude');
+  assert.equal(vm.runInContext('projectionValid(data.resorts[0].measurements[0],R[0],0)',ctx),true);
   ctx.missing={date:'2026-12-04',resorts:Array.from({length:4},()=>({measurements:[null,null],fresh:[null,null]}))};
   vm.runInContext('data=mergeLocal(normalizeReport(missing),data);show()',ctx);
   assert.equal(vm.runInContext('data.resorts[2].measurements[0].cm',ctx),20,'A partial report must retain last valid reading');
   assert.equal(vm.runInContext('data.resorts[2].measurements[0].date',ctx),'2026-12-04');
   assert.equal(vm.runInContext('data.resorts[2].measurements[0].retained',ctx),true);
-  assert.equal(vm.runInContext('projectionValid(data.resorts[0].measurements[0],0)',ctx),false);
+  assert.equal(vm.runInContext('projectionValid(data.resorts[0].measurements[0],R[0],0)',ctx),false);
   assert.match(node('resorts').innerHTML,/\* Laatst gemeten 4 december/);
   assert.equal(vm.runInContext('data.resorts[2].lifts.open',ctx),0);
   assert.equal(vm.runInContext('data.resorts[2].lifts.retained',ctx),true);
@@ -109,8 +109,14 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(meribel,/bulletin 4 december/);
   assert.equal(vm.runInContext('H(R[2].history[0],report)',ctx),15,'Use the available December average when November is absent');
   assert.equal(vm.runInContext('H(R[2].history[0],"2026-11-25")',ctx),null,'No invented November average');
-  assert.equal(vm.runInContext('Number.isFinite(P(R[2],0,49,trip,projectionValid(data.resorts[2].measurements[0],2)))',ctx),true);
-  assert.equal(vm.runInContext('Number.isFinite(P(R[2],1,145,trip,projectionValid(data.resorts[2].measurements[1],2)))',ctx),true);
+  const meribelDepth = vm.runInContext('snowBarValues(R[2],data.resorts[2].measurements[0],0,trip,true)',ctx);
+  assert.deepEqual(Array.from(meribelDepth),[49,21,64,70],'Mottaret uses the 1800 m reference for both markers and projection');
+  const archiveDepth = vm.runInContext('snowBarValues(R[2],{...data.resorts[2].measurements[0],elevation:1700},0,trip,true)',ctx);
+  assert.deepEqual(Array.from(archiveDepth),[49,18,51,55],'The 1700 m point uses a reference interpolated to its altitude');
+  const centreDepth = vm.runInContext('snowBarValues(R[2],{...data.resorts[2].measurements[0],elevation:1450},0,trip,true)',ctx);
+  assert.deepEqual(Array.from(centreDepth),[49,15,27,30],'A Centre reading still uses the Centre historic series');
+  const summitDepth = vm.runInContext('snowBarValues(R[2],data.resorts[2].measurements[1],1,trip,true)',ctx);
+  assert.deepEqual(Array.from(summitDepth),[145,63,156,200]);
   assert.doesNotMatch(meribel,/cm meer dan gisteren|cm minder dan gisteren/,'A station change must not create a false snow trend');
   assert.equal(vm.runInContext('pastSnow(data.resorts[2],2).value',ctx),'—','Depth does not invent a rolling24h total');
   ctx.eveningPistes={open:63,total:84,date:'2026-12-04',operatingDate:'2026-12-05',period:'plan',source:'Lumiplan',

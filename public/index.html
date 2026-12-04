@@ -449,6 +449,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                 <h3>Sneeuwcijfers</h3>
                 <p>Actuele sneeuwhoogte in cm (<span class="h">gemiddeld rond vandaag</span> / <span class="o">gemiddeld rond gekozen datum</span> / <span class="p">projectie</span>).</p>
                 <p id="history-note">De gemiddelden komen uit eerdere seizoenen.</p>
+                <p>Voor Méribel DAL gebruiken we bij Mottaret de historische sneeuwhoogtes voor de Vanoise rond de meethoogte. <a href="https://www.data.gouv.fr/datasets/donnees-de-modele-de-simulation-nivologique" target="_blank" rel="noopener">Météo-France</a></p>
                 <p><strong>Trend sinds gisteren</strong> · <span class="up">↑ stijging</span> · — gelijk · <span class="down">↓ daling</span></p>
               </section>
               <section>
@@ -482,7 +483,21 @@ let forecastDetail = null;
 let connectionsBusy = false;
 const anchors=['2026-11-15','2026-12-15','2027-01-15','2027-02-15','2027-03-15','2027-04-15'].map(day);
 function H(v,d){let t=day(d),i=anchors.indexOf(t);if(i>=0)return v[i];i=anchors.findIndex((a,j)=>j<5&&t>a&&t<anchors[j+1]);if(i<0)return null;if(v[i]==null||v[i+1]==null){const monthly=v[['11','12','01','02','03','04'].indexOf(d.slice(5,7))];return Number.isFinite(monthly)?monthly:null}return v[i]+(v[i+1]-v[i])*(t-anchors[i])/(anchors[i+1]-anchors[i])}
-function P(r,j,a,d,valid){let h=H(r.history[j],report),o=H(r.history[j],d);if(!valid||a==null||h==null||o==null||day(d)<day(report))return null;let f=r.f[j]+(1-r.f[j])*Math.max(0,Math.min(1,(day(report)-start)/Math.max(1,day(d)-start)));return Math.max(0,Math.round((o+f*(a-h))/5)*5)}
+// Median modelled snow depth (cm) in a 15-day window around each anchor,
+// Vanoise (massif 10), flat terrain, 20 winters from 2006/07 through 2025/26.
+const vanoise1500 = [0, 17, 41, 68, 53, 0];
+const vanoise1800 = [0, 33, 59, 90, 87, 42.5];
+const vanoise1700 = vanoise1800.map((value, i) => value + (vanoise1500[i] - value) / 3);
+function snowHistory(resort, measurement, slot) {
+  if (resort.slug !== 'meribel' || slot === 1 || measurement?.elevation === 1450) return resort.history[slot];
+  return measurement?.elevation === 1700 ? vanoise1700 : vanoise1800;
+}
+function projectedSnow(actual, historical, targetHistory, target, weight) {
+  if (actual == null || historical == null || targetHistory == null || day(target) < day(report)) return null;
+  const seasonProgress = Math.max(0, Math.min(1, (day(report) - start) / Math.max(1, day(target) - start)));
+  const adjustment = (weight + (1 - weight) * seasonProgress) * (actual - historical);
+  return Math.max(0, Math.round((targetHistory + adjustment) / 5) * 5);
+}
 const snapshot={date:'2026-12-04',resorts:[{depth:[70,140]},{depth:[27,50]},{depth:[null,null]},{depth:[45,92]}].map(x=>({...x,date:'2026-12-04',fresh:[null,null]})),snapshot:true};
 const emptyReport=()=>({date:report,resorts:R.map(()=>({measurements:[null,null],depth:[null,null],fresh:[null,null]}))});
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -533,7 +548,11 @@ function mergeLocal(next, old) {
 function readSaved(key){try{return normalizeReport(JSON.parse(localStorage.getItem(key)),true)}catch{return null}}
 function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function currentMeasurement(m){return goodMeasurement(m)&&m.date===report&&!m.retained}
-function projectionValid(m,i){return currentMeasurement(m)&&(m.comparable===true||i===2)}
+function projectionValid(m,resort,slot){
+  if (!currentMeasurement(m)) return false;
+  if (resort.slug !== 'meribel' || slot === 1) return m.comparable === true || resort.slug === 'meribel';
+  return [1450, 1700, 1800].includes(m.elevation);
+}
 function sameStation(a,b){return a&&b&&Boolean(a.sourceUrl)&&a.comparable===b.comparable&&a.source===b.source&&a.sourceUrl===b.sourceUrl&&a.station===b.station&&a.elevation===b.elevation}
 function trendDelta(m,x,j,i,previousResort){if(!currentMeasurement(m))return null;const yesterday=new Date((day(report)-1)*864e5).toISOString().slice(0,10);const old=[x.previousMeasurements?.[j],observation(previousResort,j,i)].find(value=>goodMeasurement(value)&&value.date===yesterday&&sameStation(m,value));return old?m.cm-old.cm:null}
 function pastSnow(x,i){const values=[0,1].map(j=>{const value=x?.fresh?.[j];return currentMeasurement(observation(x,j,i))&&Number.isFinite(value)&&value>=0?Math.round(value):null});if(values.some(value=>value!==null)){const equal=values.every(value=>value!==null)&&values[0]===values[1];return {value:equal?values[0]+' cm':values.map(value=>value??'—').join(' / ')+' cm',caption:equal?'':'dal / top',title:'Dal '+(values[0]??'—')+' cm · top '+(values[1]??'—')+' cm'}}const snow=x?.snow24h;return goodSnow24h(snow)&&snow.date===report&&!snow.retained?{value:Math.round(snow.cm)+' cm',caption:'',title:'Laatste 24 uur · '+(snow.source||'')}: {value:'—',caption:'',title:'Geen meting voor de laatste 24 uur'}}
@@ -584,7 +603,7 @@ function pisteBadge(p, digits) {
     ${dots ? `<div class="piste-levels">${dots}</div>` : ''}
   </div>`;
 }
-function altitudeText(m,i,j){const r=R[i],known=Number.isFinite(m?.elevation)&&m.elevation>0&&m.elevation<6000;if(known){const summit=j?(m.comparable===true?r.mountain:m.station?.replace(/\s*\([^)]*\)\s*$/,'')):'';return m.elevation.toLocaleString('nl-NL')+' m'+(summit?' = '+summit:'')}if(m?.comparable===true)return r.heights[j].toLocaleString('nl-NL')+' m'+(j?' = '+r.mountain:'');return i===2?'ca. '+(Math.round(r.heights[j]/50)*50).toLocaleString('nl-NL')+' m':''}
+function altitudeText(m,i,j){const r=R[i],known=Number.isFinite(m?.elevation)&&m.elevation>0&&m.elevation<6000;if(known){const summit=j?(m.comparable===true?r.mountain:m.station?.replace(/\s*\([^)]*\)\s*$/,'')):'';return m.elevation.toLocaleString('nl-NL')+' m'+(summit?' = '+summit:'')}if(m?.comparable===true)return r.heights[j].toLocaleString('nl-NL')+' m'+(j?' = '+r.mountain:'');if(i===2&&!j)return m?'':'ca. 1.750 m';return i===2?'ca. '+(Math.round(r.heights[j]/50)*50).toLocaleString('nl-NL')+' m':''}
 function measurementDetails(m){if(!m)return 'Geen meting beschikbaar';const place=m.station?escapeHtml(m.station)+(Number.isFinite(m.elevation)?' ('+m.elevation.toLocaleString('nl-NL')+' m)':'')+' · ':'';return `${Math.round(m.cm)} cm · ${place}${m.retained?'laatst bekend · ':''}${m.dateKind==='bulletin'?'bulletin ':''}${escapeHtml(dateText(m.date)+reportedTime(m))} · ${sourceLink(m)}`}
 function countsDetails(p, digits) {
   if (!goodPistes(p)) return 'Geen actuele opgave';
@@ -598,8 +617,8 @@ function dateOffset(date, offset) {
 const historyDays = 14;
 const initialHistoryDate = '2026-11-21';
 // Fixed set of historical averages, by day [valley, summit] through 4 December.
-// For November Méribel valley the initial chart uses SNO's 5 cm average, without
-// changing the projection's own historical curve.
+// The original SNO fallback for Méribel Centre remains available when the
+// valley measurement actually comes from the village at 1450 m.
 const initialHistory = {
   'val-thorens': [[21,61],[23,63],[25,65],[27,68],[29,70],[31,72],[32,75],[34,77],[36,79],[38,82],[40,84],[42,86],[44,88],[45,91]],
   'les-menuires': [[13,34],[14,37],[16,39],[17,41],[18,43],[19,46],[20,48],[22,50],[23,52],[24,55],[25,57],[26,59],[28,61],[29,63]],
@@ -626,8 +645,12 @@ function historyDetails(resort, i) {
         const label = [observed.source, observed.station, height].filter(Boolean).join(' · ');
         return { cm: observed.cm, kind: observed.source === 'Météo-France' ? 'archive' : 'measurement', label };
       }
-      const average = initialHistory[place.slug]?.[day(date) - day(initialHistoryDate)]?.[slot];
-      return Number.isFinite(average) ? { cm: average, kind: 'reference', label: 'Historisch gemiddelde' } : null;
+      const offset = day(date) - day(initialHistoryDate);
+      const modelled = place.slug === 'meribel' && slot === 0 && current[0]?.elevation !== 1450;
+      const average = modelled && offset >= 0 && offset < historyDays
+        ? H(snowHistory(place, current[0], slot), date) : initialHistory[place.slug]?.[offset]?.[slot];
+      const label = modelled ? 'Historische sneeuwhoogte · Météo-France-model' : 'Historisch gemiddelde';
+      return Number.isFinite(average) ? { cm: average, kind: 'reference', label } : null;
     });
     return { date, depths };
   });
@@ -758,11 +781,13 @@ async function loadConnections() {
 }
 function resortDetails(x,i,digits){const last=x.lastSnowfall,snow=x.snow24h,descent=x.descent,webcam=safeUrl(R[i].webcam);const descentText=goodDescent(descent)?`${descent.status==='open'?'Open':'Gesloten'}${descent.retained||descent.date!==report?' · laatst bekend '+escapeHtml(dateText(descent.date)):''} · ${sourceLink(descent)}`:'Onbekend';const snowfall=goodSnowfall(last)?`${escapeHtml(dateText(last.date))} · ${sourceLink(last)}${last.retained||last.reportDate!==report?' (opgave '+escapeHtml(dateText(last.reportDate))+')':''}`:'Geen datum beschikbaar';return `<dl><dt>Laatste sneeuwval</dt><dd>${snowfall}</dd><dt>Sneeuwhoogte dal</dt><dd>${measurementDetails(observation(x,0,i))}</dd><dt>Sneeuwhoogte top</dt><dd>${measurementDetails(observation(x,1,i))}</dd>${goodSnow24h(snow)&&snow.date===report&&!snow.retained?`<dt>Laatste 24 uur</dt><dd>${Math.round(snow.cm)} cm · ${sourceLink(snow)}</dd>`:''}${x.pistes?.scope||x.lifts?.scope?`<dt>Skigebied</dt><dd>${escapeHtml(x.pistes?.scope||x.lifts?.scope)}</dd>`:''}<dt>Pistes</dt><dd>${countsDetails(x.pistes,digits.pistes)}</dd><dt>Liften</dt><dd>${countsDetails(x.lifts,digits.lifts)}</dd><dt>Dalafdaling</dt><dd>${descentText}</dd>${webcam?`<dt>Webcams</dt><dd><a href="${escapeHtml(webcam)}" target="_blank" rel="noopener noreferrer">Bekijk de webcams</a></dd>`:''}</dl>`}
 
-function snowBarValues(resort, measurement, slot, resortIndex, target, showProjection) {
+function snowBarValues(resort, measurement, slot, target, showProjection) {
+  const history = snowHistory(resort, measurement, slot);
   const actual = measurement?.cm ?? null;
-  const historical = H(resort.history[slot], report);
-  const targetHistory = showProjection ? H(resort.history[slot], target) : null;
-  const projection = showProjection ? P(resort, slot, actual, target, projectionValid(measurement, resortIndex)) : null;
+  const historical = H(history, report);
+  const targetHistory = showProjection ? H(history, target) : null;
+  const projection = showProjection && projectionValid(measurement, resort, slot)
+    ? projectedSnow(actual, historical, targetHistory, target, resort.f[slot]) : null;
   return [actual, historical, targetHistory, projection].map(value => Number.isFinite(value) ? Math.round(value) : null);
 }
 
@@ -797,7 +822,7 @@ function show() {
   const showProjection = report <= ret;
   const levels = [0, 1];
   const measurements = R.map((_, i) => levels.map(slot => observation(s.resorts[i], slot, i)));
-  const values = R.map((resort, i) => levels.map(slot => snowBarValues(resort, measurements[i][slot], slot, i, target, showProjection)));
+  const values = R.map((resort, i) => levels.map(slot => snowBarValues(resort, measurements[i][slot], slot, target, showProjection)));
   const scales = levels.map(slot => 5 + Math.max(0, ...values.flatMap(resort => resort[slot])));
   const digits = operationDigits(s.resorts);
   const colourDigits = pisteColours.reduce((sum, [colour]) => sum + digits[colour], 0);

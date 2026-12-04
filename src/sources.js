@@ -1,3 +1,5 @@
+import { selectMeasurement } from './observations.js';
+
 const BACKUP_BASE = 'https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es/';
 
 export const RESORTS = [
@@ -281,9 +283,9 @@ function spanTexts(html, className) {
 }
 
 const MERIBEL_SNOW_STATIONS = [
+  { heading: 'meribel-mottaret - mottaret centre - 1800 m', slot: 0, station: 'Méribel-Mottaret Centre', elevation: 1800, comparable: false },
   { heading: 'meribel-alpina - station - 1450 m', slot: 0, station: 'Méribel Centre', elevation: 1450, comparable: true },
   { heading: 'meribel-alpina - altitude - 2952 m', slot: 1, station: 'Mont Vallon', elevation: 2952, comparable: true },
-  { heading: 'meribel-mottaret - mottaret centre - 1800 m', slot: 0, station: 'Méribel-Mottaret Centre', elevation: 1800, comparable: false },
   { heading: 'meribel-mottaret - saulire - 2700 m', slot: 1, station: 'Saulire (Mottaret)', elevation: 2700, comparable: false },
 ];
 
@@ -458,10 +460,9 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
   const official = responses[0].status === 'fulfilled' ? parseOfficial(responses[0].value, resort, now) : emptyResult(resort);
   const operations = responses[1].status === 'fulfilled' ? parseLumiplan(responses[1].value, resort, now) : emptyResult(resort);
   const result = emptyResult(resort);
-  result.measurements = official.measurements.map((measurement, slot) => {
-    const area = operations.measurements[slot];
-    return !measurement || (area && area.date > measurement.date) ? area : measurement;
-  });
+  const today = parisDate(now);
+  result.measurements = official.measurements.map((measurement, slot) =>
+    selectMeasurement(measurement, operations.measurements[slot], today, resort.slug));
   // Compact diagnostics distinguish an unavailable source from changed markup.
   // These are API metadata only; the normal dashboard stays uncluttered.
   result.sourceStatus = Object.fromEntries(['official', 'operations', 'forecast'].map((name, i) => {
@@ -477,7 +478,8 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
   // The provider refused production Worker requests. Keep its offline parser for
   // attributed last-known records, but do not continue requesting the blocked host.
   result.sourceStatus.backup = { status: 'disabled', reason: 'Provider rejects Worker requests (HTTP 403)' };
-  result.fresh = official.fresh;
+  result.fresh = official.fresh.map((value, slot) =>
+    result.measurements[slot] === official.measurements[slot] ? value : null);
   result.pistes = operations.pistes;
   result.lifts = operations.lifts;
   result.snow24h = official.snow24h;

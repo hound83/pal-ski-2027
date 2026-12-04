@@ -367,7 +367,7 @@ test('real Méribel snow reserve preserves actual stations and bulletin-date pro
   assert.equal(report.snow24h, null, 'the bulletin date and old last-event date cannot establish a rolling 24h total');
 });
 
-test('Méribel bulletin prefers valid exact Alpina stations and fills missing slots individually', () => {
+test('Méribel bulletin prefers Mottaret for the valley and Mont Vallon for the summit', () => {
   const resort = RESORTS[2];
   const replaceAlpina = depths => {
     let index = 0;
@@ -375,17 +375,17 @@ test('Méribel bulletin prefers valid exact Alpina stations and fills missing sl
       () => `<span class="text">${depths[index++]}</span>`);
   };
   const exact = parseLumiplan(replaceAlpina(['32 cm', '90 cm']), resort, NOW);
-  assert.deepEqual(values(exact), [32, 90]);
+  assert.deepEqual(values(exact), [49, 90]);
   assert.deepEqual(exact.measurements.map(record => [record.station, record.elevation, record.comparable]), [
-    ['Méribel Centre', 1450, true], ['Mont Vallon', 2952, true],
+    ['Méribel-Mottaret Centre', 1800, false], ['Mont Vallon', 2952, true],
   ]);
-  const partial = parseLumiplan(replaceAlpina(['32 cm', '-']), resort, NOW);
+  const partial = parseLumiplan(replaceAlpina(['32 cm', '-']).replace('49 cm', '-'), resort, NOW);
   assert.deepEqual(values(partial), [32, 145]);
   assert.equal(partial.measurements[1].station, 'Saulire (Mottaret)');
   assert.equal(partial.measurements[1].comparable, false);
 });
 
-test('collector keeps valid primary Méribel readings per slot and fills only absent readings from Lumiplan', async () => {
+test('collector prefers Mottaret over Méribel Centre on the same day and keeps a valid summit', async () => {
   const resort = RESORTS[2];
   const primary = depths => {
     let index = 0;
@@ -393,16 +393,18 @@ test('collector keeps valid primary Méribel readings per slot and fills only ab
       () => depths[index] === null ? (index++, '-') : `${depths[index++]}&nbsp;<sub>cm</sub>`);
   };
   const exact = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, primary([32, 90])) });
-  assert.deepEqual(values(exact), [32, 90]);
-  assert.ok(exact.measurements.every(record => record.source === 'Les 3 Vallées' && record.priority === 0));
+  assert.deepEqual(values(exact), [49, 90]);
+  assert.equal(exact.measurements[0].source, 'Lumiplan');
+  assert.equal(exact.measurements[1].source, 'Les 3 Vallées');
   assert.equal(exact.lastSnowfall.source, 'Les 3 Vallées');
   const older = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, primary([32, 90]).replace('04/12/2026', '03/12/2026')) });
   assert.deepEqual(values(older), [49, 145], 'A fresh area bulletin takes precedence over an older primary depth');
   assert.ok(older.measurements.every(record => record.source === 'Lumiplan'));
-  for (const [depths, expected] of [[[null, 90], [49, 90]], [[32, null], [32, 145]]]) {
+  for (const [depths, expected] of [[[null, 90], [49, 90]], [[32, null], [49, 145]]]) {
     const report = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, primary(depths)) });
     assert.deepEqual(values(report), expected);
-    depths.forEach((cm, slot) => assert.equal(report.measurements[slot].source, cm === null ? 'Lumiplan' : 'Les 3 Vallées'));
+    assert.equal(report.measurements[0].source, 'Lumiplan');
+    assert.equal(report.measurements[1].source, depths[1] === null ? 'Lumiplan' : 'Les 3 Vallées');
   }
   const unavailable = await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, null) });
   assert.deepEqual(values(unavailable), [49, 145]);

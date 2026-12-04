@@ -15,13 +15,13 @@ Hosted on Cloudflare Workers. A compact Dutch snow dashboard for the PAL trip, 3
 
 ## Sources and fallback
 
-The Worker fetches each official [Les 3 Vallées weather report](https://www.les3vallees.com/en/live/weather). It selects the newest dated measurement per height, preferring the official station if the report dates are equal. A valid older observation is retained when a source is missing or fails.
+The Worker fetches each official [Les 3 Vallées weather report](https://www.les3vallees.com/en/live/weather). It selects the newest dated measurement per height. A valid older observation is retained when a source is missing or fails.
 
 The initial saved observations include the actual [Sneeuwhoogte.nl resort reports](https://www.sneeuwhoogte.nl/overzicht/frankrijk/savoie/les-trois-vall%C3%A9es) checked on 4 December 2026, with their original report times. These provide a last-known fallback and are explicitly marked as saved when no live measurement is available. Sneeuwhoogte.nl returns HTTP 403 to the deployed Worker, so it is not used as an automatic live feed.
 
-Official values are checked against their reported station. For Méribel, the already-fetched official Lumiplan bulletin also provides a live snow-depth fallback: Alpina station / altitude first, then Mottaret Centre (1800 m) / Saulire (2700 m) for any missing height. A newer bulletin depth also takes precedence over an older primary report. These nearby same-area observations are deliberately accepted as a practical valley/top indication. Each value keeps its actual station and altitude, shown in the card and expanded details. The bulletin date is labelled as a bulletin date, not an exact measurement timestamp.
+Official values are checked against their reported station. On the same date, the Méribel valley prefers Lumiplan's Mottaret Centre (1800 m), then Météo-France's Mottaret station (1700 m), then Méribel Centre (1450 m). For the summit, Mont Vallon has priority on the same date and Saulire is the fallback. Each value keeps its actual station, altitude and date. The bulletin date is labelled as such.
 
-Sneeuwhoogte.nl publishes resort-level valley/mountain figures without specifying the exact measuring stations. Those saved values keep their source/date; Méribel shows an approximate altitude if the source omits it. Nearby or generic observations keep their actual location. Méribel uses its current valley/top report as a practical area indication for the projection, even when it comes from Mottaret / Saulire. On equal report dates, the official station takes priority, then the official area fallback, then Météo-France, then the saved secondary report.
+Sneeuwhoogte.nl publishes resort-level valley/mountain figures. Those saved values keep their source and date. The Méribel valley projection requires a current measurement at a known height with a matching historical reference.
 
 ### Météo-France reserve observations
 
@@ -34,7 +34,7 @@ The public [Météo-France partner snow network](https://www.data.gouv.fr/datase
 | Méribel (Mottaret observation) | 07892 | 1700 m |
 | Courchevel | 07893 | 1780 m |
 
-Snow depth is converted from metres to centimetres. The individual record's `validity_time` determines its observation date/time; file-production and download times do not make an older observation current. On equal report dates, priority is exact official resort, official Lumiplan area fallback, Météo-France, then the saved Sneeuwhoogte report. A more recent valid observation date takes precedence. Selection happens independently per height.
+Snow depth is converted from metres to centimetres. The individual record's `validity_time` determines its observation date and time. A more recent valid observation date takes precedence. On equal dates the validated official resort measurement normally has priority, followed by Lumiplan, Météo-France and the saved Sneeuwhoogte report, with the Méribel valley preference described above. Selection happens independently per height.
 
 The archive's summit field has no confirmed matching station identity, so this adapter contributes valley depth only. It does not derive 24-hour snow or a last-snowfall date from the total depth. Original measurement times and station metadata remain intact in durable storage. Missing or invalid source fields cannot erase a previous valid report.
 
@@ -42,7 +42,7 @@ Piste and lift counts come from the official [Lumiplan](https://www.lumiplan.com
 
 The date of the last snowfall is separate from the 24-hour amount. An event total is never presented as a rolling 24-hour measurement. Zero is inferred only when a valid current-day source explicitly dates the last snowfall before yesterday. Otherwise an unavailable 24-hour total remains unknown. Open-Meteo supplies the seven-day snowfall forecast at approximate summit coordinates, independently of measured depth.
 
-Historic anchors use SNO's three-season monthly figures and Powder Edition / SAFRAN-Crocus for Méribel's valley. Projections are illustrative. If one adjacent monthly historical anchor is missing, the available average for the selected calendar month is used instead of leaving the comparison empty; no missing monthly value is invented. Méribel accepts the area-level valley/top report for its projection as requested. The earlier Val Thorens station curve is not included because its full series has not been independently verified.
+Historic anchors use SNO's three-season monthly figures and Powder Edition / SAFRAN-Crocus for Méribel Centre at 1450 m. The Mottaret valley reference uses the median modelled snow heights from [Météo-France](https://www.data.gouv.fr/datasets/donnees-de-modele-de-simulation-nivologique) for the Vanoise (massif 10) on flat terrain, in 15-day windows around the monthly anchors over winters 2006/07 through 2025/26. The 1700 m reference is interpolated between 1500 m and 1800 m. Projections are illustrative. If one adjacent monthly anchor is missing, the available average for the selected calendar month is used. The earlier Val Thorens station curve is excluded because its full series has not been independently verified.
 
 ## Saved observations and refresh
 

@@ -314,17 +314,18 @@ test('nearby bulletin snow and its last-snowfall date survive outages without fr
   assert.equal('snow24h' in meribel(saved),false);
 });
 
-test('exact official stations win same-day nearby snow while observation dates still determine freshness', () => {
+test('stored snow keeps Mottaret valley and the best summit reading on the same date', () => {
   const nearby = mergeStoredReport(null,nearbyReport(),today);
   const exact = report([official({cm:32}),official({cm:140,station:'Mont Vallon',elevation:2952})],{
     lastSnowfall:{date:'2026-11-30',reportDate:today,source:'Les 3 Vallées',sourceUrl:official().sourceUrl,priority:0}
   });
   const recovered = mergeStoredReport(nearby,exact,today);
-  const stillExact = mergeStoredReport(recovered,nearbyReport(),today);
-  assert.deepEqual(meribel(stillExact).measurements.map(value => value.cm),[32,140]);
-  assert.ok(meribel(stillExact).measurements.every(value => value.source === 'Les 3 Vallées'));
-  assert.equal(meribel(stillExact).lastSnowfall.date,'2026-11-30');
-  assert.equal(meribel(stillExact).lastSnowfall.source,'Les 3 Vallées');
+  const combined = mergeStoredReport(recovered,nearbyReport(),today);
+  assert.deepEqual(meribel(combined).measurements.map(value => value.cm),[49,140]);
+  assert.deepEqual(meribel(combined).measurements.map(value => value.source),['Lumiplan','Les 3 Vallées']);
+  assert.equal(meribel(combined).dailyMeasurements[today][0].elevation,1800);
+  assert.equal(meribel(combined).lastSnowfall.date,'2026-11-30');
+  assert.equal(meribel(combined).lastSnowfall.source,'Les 3 Vallées');
   const newer = mergeStoredReport(nearby,report([
     measurement({cm:50,date:'2026-12-05'}),measurement({cm:160,date:'2026-12-05'})
   ],{lastSnowfall:{...report()[0].lastSnowfall,date:'2026-12-05',reportDate:'2026-12-05'}}),'2026-12-05');
@@ -402,7 +403,7 @@ test('Météo-France uses the actual Paris observation day and rejects missing, 
 });
 
 test('live measurement selection ranks same-day sources and never freshens an old observation by fetching it again', () => {
-  const candidates = [official(),nearbyMeasurement(),meteoFrance(),measurement()];
+  const candidates = [nearbyMeasurement(),meteoFrance(),official(),measurement()];
   for (const [index,preferred] of candidates.entries()) {
     for (const other of candidates.slice(index+1)) {
       assert.equal(selectMeasurement(preferred,other,today,'meribel'),preferred);
