@@ -339,7 +339,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .food-controls button:disabled{opacity:.55;cursor:default}
 .food-category-controls{margin:0 0 8px}
 .food-category-controls label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.food-note{margin:6px 0 10px;color:var(--subtle);font-size:var(--text-support)}
 .food-list .food-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:8px}
 .food-list .food-reviews{display:flex;flex-wrap:wrap;gap:0 10px;font-variant-numeric:tabular-nums}
 .food-price{display:inline-block;padding:1px 5px;border:1px solid var(--rule);border-radius:4px;color:inherit;background:var(--surface);font-variant-numeric:tabular-nums}
@@ -492,6 +491,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                 <p><strong>Historische gemiddelden</strong> · <a href="https://www.sno.co.uk/ski/france/val-thorens/snow-history/">SNO</a> en <a href="https://www.powderedition.com/resorts/meribel/best-time-to-ski">Powder Edition</a></p>
                 <p>De bron en meetdatum staan bij elk dorp.</p>
                 <p id="storage-detail"></p>
+                <p><strong>Loopafstanden</strong> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a></p>
               </section>
               <section>
                 <h3>Winterfoto</h3>
@@ -524,15 +524,9 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             </select>
             <button type="button" id="village-reset" disabled>Reset</button>
           </div>
-          <details class="food-note">
-            <summary>Prijsklassen &amp; bronnen</summary>
-            <p>Richtprijs per persoon voor een hoofdgerecht, snack, drankje of entree. € onder 15 · €€ 15–29 · €€€ 30–49 · €€€€ 50–84 · €€€€€ vanaf 85.</p>
-            <p>Reviews: <a href="https://wanderlog.com/list/geoCategory/378738/best-restaurants-to-have-dinner-in-val-thorens" target="_blank" rel="noopener">Google via Wanderlog</a> en <a href="https://www.tripadvisor.fr/Restaurants-g196716-Val_Thorens_Saint_Martin_de_Belleville_Les_Belleville_Savoie_Auvergne_Rhone_Alpes.html" target="_blank" rel="noopener">Tripadvisor</a>. Geraadpleegd op 5 december 2026.</p>
-            <p>Loopafstanden vanaf Hotel Bel Horizon · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a></p>
-          </details>
           <ul class="food-list" id="village-sorted" aria-label="Gesorteerde adressen in Val Thorens" hidden></ul>
           <div id="village-groups">
-            <details class="food-group" open>
+            <details class="food-group">
               <summary>Savoyaards &amp; kaasgerechten</summary>
               <div class="food-controls food-category-controls">
                 <label>Sorteer
@@ -554,7 +548,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                   <p class="food-reviews"><span>Google 4,4/5 (914)</span> <span>Tripadvisor 4,5/5 (1.082)</span></p>
                 </li>
                 <li data-price="3" data-distance="975">
-                  <a href="https://la-cabane-valthorens.fr/" target="_blank" rel="noopener">La Cabane</a>
+                  <a href="https://www.valthorens.com/restaurant/restaurant-la-cabane/" target="_blank" rel="noopener">La Cabane</a>
                   <p class="food-place">Rue des Balcons</p>
                   <p>Fondue, raclette en steengrill in een houten chalet.</p>
                   <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 975 m lopen</span></p>
@@ -662,19 +656,19 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                 <button type="button" data-food-group-reset aria-label="Reset Ontbijt, koffie &amp; lunch" disabled>Reset</button>
               </div>
               <ul class="food-list" data-village-list>
-                <li data-price="2" data-distance="825">
-                  <a href="https://www.valthorens.com/restaurant/belleville-diner/" target="_blank" rel="noopener">Belleville Diner</a>
-                  <p class="food-place">Galerie Péclet</p>
-                  <p>Brunch, koffie en Amerikaans geïnspireerde gerechten. Seizoensdata nog te bevestigen.</p>
-                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 825 m lopen</span></p>
-                  <p class="food-reviews"><span>Google 4,4/5 (131)</span> <span>Tripadvisor 4,5/5 (27)</span></p>
-                </li>
                 <li data-price="3" data-distance="425">
                   <a href="https://la-maison-valthorens.fr/" target="_blank" rel="noopener">La Maison</a>
                   <p class="food-place">Galerie Caron</p>
                   <p>Brasserie en pizza’s overdag, streekgerechten in de avond.</p>
                   <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 425 m lopen</span></p>
                   <p class="food-reviews"><span>Google 4,5/5 (1.621)</span> <span>Tripadvisor 4,3/5 (1.247)</span></p>
+                </li>
+                <li data-price="2" data-distance="675">
+                  <a href="https://www.beaumier.com/fr/proprietes/hotel-le-val-thorens/gastronomie/" target="_blank" rel="noopener">Le 1971</a>
+                  <p class="food-place">Place de l’Église · Hôtel Le Val Thorens</p>
+                  <p>Dagelijks lunch van 12.00 tot 15.00 uur, met pizza en streetfood.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 675 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,0/5 (48)</span> <span>Tripadvisor 4,5/5 (10)</span></p>
                 </li>
                 <li data-price="2" data-distance="850">
                   <a href="https://www.valthorens.com/restaurant/restaurant-le-cafe-peclet/" target="_blank" rel="noopener">Le Café Péclet</a>
@@ -727,7 +721,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                   <p class="food-reviews"><span>Google 4,4/5 (148)</span> <span>Tripadvisor 4,4/5 (257)</span></p>
                 </li>
                 <li data-price="3" data-distance="825">
-                  <a href="https://www.valthorens.com/restaurant/restaurant-la-rotisserie-fahrenheit-seven/" target="_blank" rel="noopener">La Rôtisserie – Fahrenheit Seven</a>
+                  <a href="https://www.thesevener.com/en/val-thorens/the-restaurant" target="_blank" rel="noopener">La Rôtisserie – Fahrenheit Seven</a>
                   <p class="food-place">Hôtel Fahrenheit Seven · Rue de la Lombarde</p>
                   <p>Italiaans diner met pizza, pasta en mediterrane gerechten.</p>
                   <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 825 m lopen</span></p>
@@ -743,14 +737,14 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                 <li data-price="4" data-distance="825">
                   <a href="https://www.valthorens.com/restaurant/restaurant-le-confidentiel/" target="_blank" rel="noopener">Le Confidentiel</a>
                   <p class="food-place">Hôtel 3 Vallées · Grande Rue</p>
-                  <p>Kleinschalig diner met een seizoensmenu.</p>
+                  <p>Kleinschalig diner met een seizoensmenu. Winterdata nog te bevestigen.</p>
                   <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 50–84 euro">€€€€</span><span>ca. 825 m lopen</span></p>
                   <p class="food-reviews"><span>Google 4,6/5 (54)</span> <span>Tripadvisor 4,6/5 (116)</span></p>
                 </li>
                 <li data-price="5" data-distance="1100">
                   <a href="https://www.hotelpashmina.com/en/eating-out-val-thorens-restaurant/les-explorateurs-en/" target="_blank" rel="noopener">Les Explorateurs</a>
                   <p class="food-place">Hôtel Pashmina · Rue des Dalles</p>
-                  <p>Gastronomisch diner met producten uit de bergen.</p>
+                  <p>Gastronomisch diner met producten uit de bergen. Op zondag gesloten.</p>
                   <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 85 euro of meer">€€€€€</span><span>ca. 1,1 km lopen</span></p>
                   <p class="food-reviews"><span>Google 4,7/5 (109)</span> <span>Tripadvisor 4,5/5 (152)</span></p>
                 </li>
@@ -764,10 +758,66 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
               </ul>
             </details>
           </div>
+          <details class="food-group">
+            <summary>(Mini)supermarkten</summary>
+            <div class="food-controls food-category-controls">
+              <label>Sorteer
+                <select data-food-group-order aria-label="Sorteer supermarkten" autocomplete="off">
+                  <option value="name">Alfabetisch (A–Z)</option>
+                  <option value="distance">Afstand · dichtbij eerst</option>
+                </select>
+              </label>
+              <button type="button" data-food-group-reset aria-label="Reset supermarkten" disabled>Reset</button>
+            </div>
+            <ul class="food-list" data-grocery-list>
+              <li data-distance="400">
+                <a href="https://www.valthorens.com/commerce-service/carrefour-montagne-caron/" target="_blank" rel="noopener">Carrefour Montagne Caron</a>
+                <p class="food-place">Rue de Caron · Résidence L’Arcelle</p>
+                <p>Supermarkt in het centrum. Volgens de dorpsgids dagelijks open tot 2 mei.</p>
+                <p class="food-meta">ca. 400 m lopen</p>
+              </li>
+              <li data-distance="800">
+                <a href="https://www.carrefour.fr/magasin/montagne-val-thorens-peclet" target="_blank" rel="noopener">Carrefour Montagne Péclet</a>
+                <p class="food-place">Place Péclet · Le Portillo</p>
+                <p>Supermarkt bij Place Péclet.</p>
+                <p class="food-meta">ca. 800 m lopen</p>
+              </li>
+              <li data-distance="350">
+                <a href="https://www.valthorens.com/commerce-service/proxi-super-les-temples-du-soleil/" target="_blank" rel="noopener">Proxi Super Les Temples du Soleil</a>
+                <p class="food-place">Rue du Soleil · Les Temples du Soleil</p>
+                <p>Buurtwinkel bij de appartementen van Les Temples du Soleil.</p>
+                <p class="food-meta">ca. 350 m lopen</p>
+              </li>
+              <li data-distance="875">
+                <a href="https://www.sherpa.net/magasins/val-thorens-balcons" target="_blank" rel="noopener">Sherpa Les Balcons</a>
+                <p class="food-place">Rue des Balcons</p>
+                <p>Dagelijks open in het seizoen. Met brood en viennoiserie.</p>
+                <p class="food-meta">ca. 875 m lopen</p>
+              </li>
+              <li data-distance="775">
+                <a href="https://www.valthorens.com/commerce-service/sherpa-peclet/" target="_blank" rel="noopener">Sherpa Péclet</a>
+                <p class="food-place">Galerie Péclet</p>
+                <p>Dagelijks 07.30–20.30 uur volgens de winteruren.</p>
+                <p class="food-meta">ca. 775 m lopen</p>
+              </li>
+              <li data-distance="375">
+                <a href="https://www.valthorens.com/commerce-service/spar-caron/" target="_blank" rel="noopener">SPAR Caron</a>
+                <p class="food-place">Galerie Caron</p>
+                <p>Supermarkt in de winkelgalerij bij Place Caron.</p>
+                <p class="food-meta">ca. 375 m lopen</p>
+              </li>
+              <li data-distance="225">
+                <a href="https://www.valthorens.com/commerce-service/spar-chamois-dor/" target="_blank" rel="noopener">SPAR Chamois d’Or</a>
+                <p class="food-place">Rue du Soleil · Le Chamois d’Or</p>
+                <p>Dichtstbijzijnde supermarkt vanaf het hotel.</p>
+                <p class="food-meta">ca. 225 m lopen</p>
+              </li>
+            </ul>
+          </details>
         </section>
         <section>
           <h2>Lunch op de piste</h2>
-          <details class="food-group" open>
+          <details class="food-group">
             <summary>Val Thorens</summary>
             <ul class="food-list">
               <li><a href="https://www.chaletmarine.com/" target="_blank" rel="noopener">Chalet de la Marine</a><p class="food-place">Cascades · blauwe Dalles of Tête Ronde</p><p>Restaurant en een bistro voor een snellere lunch.</p></li>
@@ -799,7 +849,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             <ul class="food-list">
               <li><a href="https://www.meribel.net/apidae/le-plan-des-mains/" target="_blank" rel="noopener">Le Plan des Mains</a><p class="food-place">Mottaret · Mont Vallon</p><p>Restaurant en snelle lunch, met terrassen op het zuiden.</p></li>
               <li><a href="https://www.meribel.net/apidae/chalet-tonia/" target="_blank" rel="noopener">Chalet Tonia</a><p class="food-place">Mottaret · Combes of piste Dahu</p><p>Huisgemaakte seizoensgerechten en een snackbar.</p></li>
-              <li><a href="https://la-sittelle-restaurant-meribel-mottaret.eatbu.com/?lang=fr" target="_blank" rel="noopener">La Sittelle</a><p class="food-place">Mottaret · sector Plattières</p><p>Streekgerechten boven, burgers en panini’s op de verdieping aan de piste.</p></li>
+              <li><a href="https://www.meribel.net/en/apidae/la-sittelle-restaurant-2/" target="_blank" rel="noopener">La Sittelle</a><p class="food-place">Mottaret · sector Plattières</p><p>Streekgerechten boven, burgers en panini’s op de verdieping aan de piste.</p></li>
               <li><a href="https://www.maya-altitude.com/" target="_blank" rel="noopener">Maya Altitude</a><p class="food-place">Top van Tougnète</p><p>Lunch, een fonduebar en een groot terras. Vanuit Méribel via Tougnète 1 en 2.</p></li>
               <li><a href="https://www.meribel.net/apidae/restaurant-le-monchu-meribel/" target="_blank" rel="noopener">Le Monchu</a><p class="food-place">Méribel · groene Rhodos of blauwe Marmotte</p><p>Bistro, terras en een foodtruck voor een snelle hap.</p></li>
             </ul>
@@ -815,56 +865,58 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
           </details>
         </section>
         <section>
-          <h2>Après-ski &amp; uitgaan</h2>
-          <div class="food-controls food-category-controls">
-            <label>Sorteer
-              <select data-food-group-order aria-label="Sorteer Après-ski &amp; uitgaan" autocomplete="off">
-                <option value="name">Alfabetisch (A–Z)</option>
-                <option value="distance">Afstand · dichtbij eerst</option>
-                <option value="price-low">Prijs · laag naar hoog</option>
-                <option value="price-high">Prijs · hoog naar laag</option>
-              </select>
-            </label>
-            <button type="button" data-food-group-reset aria-label="Reset Après-ski &amp; uitgaan" disabled>Reset</button>
-          </div>
-          <ul class="food-list" data-village-list>
-            <li>
-              <a href="https://www.lafoliedouce.com/fr/val-thorens-apres-ski-clubbing.html" target="_blank" rel="noopener">La Folie Douce</a>
-              <p>Shows, dj’s en après-ski op het terras bij de blauwe Plein Sud.</p>
-              <p class="food-reviews"><span>Google 4,2/5 (3.206)</span></p>
-            </li>
-            <li>
-              <a href="https://360valthorens.com/" target="_blank" rel="noopener">Bar Le 360</a>
-              <p>Après-ski bij Les Chalets du Thorens. Ook te voet bereikbaar via het 2 Lacs-pad.</p>
-              <p class="food-reviews"><span>Google 4,0/5 (1.595)</span> <span>Tripadvisor 3,5/5 (105)</span></p>
-            </li>
-            <li data-price="2" data-distance="850">
-              <a href="https://www.favelavalthorens.com/" target="_blank" rel="noopener">Favela</a>
-              <p class="food-place">Rue de Gébroulaz</p>
-              <p>Latijns-Amerikaans eten en een feestbar voor later op de avond.</p>
-              <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 850 m lopen</span></p>
-              <p class="food-reviews"><span>Google 4,6/5 (1.408)</span> <span>Tripadvisor 4,8/5 (473)</span></p>
-            </li>
-            <li data-price="1" data-price-max="2" data-distance="850">
-              <a href="https://www.valthorens.com/restaurant/le-crewzer/" target="_blank" rel="noopener">Le Crewzer</a>
-              <p class="food-place">Rue de Gébroulaz</p>
-              <p>Bierbar met burgers en kip.</p>
-              <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs onder 30 euro">€–€€</span><span>ca. 850 m lopen</span></p>
-              <p class="food-reviews"><span>Google 4,7/5 (148)</span> <span>Tripadvisor 4,7/5 (14)</span></p>
-            </li>
-            <li data-price="1" data-distance="500">
-              <a href="https://reservation.valthorens.com/malaysia-bracelet/pass-d-acces-malaysia-night-club-6-nuits.html" target="_blank" rel="noopener">Le Malaysia</a>
-              <p>Nachtclub aan Rue de Caron met livemuziek en dj’s.</p>
-              <p class="food-meta"><span class="food-price" role="img" aria-label="Reguliere entree onder 15 euro">€</span><span>ca. 500 m lopen</span></p>
-              <p class="food-reviews"><span>Google 2,3/5 (409)</span> <span>Tripadvisor 2,6/5 (87)</span></p>
-            </li>
-            <li data-price="1" data-price-max="2" data-distance="875">
-              <a href="https://www.thefrogvt.com/" target="_blank" rel="noopener">The Frog</a>
-              <p>Britse pub met pubgerechten, sport op scherm en op sommige avonden livemuziek.</p>
-              <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs onder 30 euro">€–€€</span><span>ca. 875 m lopen</span></p>
-              <p class="food-reviews"><span>Google 4,7/5 (685)</span> <span>Tripadvisor 4,8/5 (415)</span></p>
-            </li>
-          </ul>
+          <details class="food-group">
+            <summary>Après-ski &amp; uitgaan</summary>
+            <div class="food-controls food-category-controls">
+              <label>Sorteer
+                <select data-food-group-order aria-label="Sorteer Après-ski &amp; uitgaan" autocomplete="off">
+                  <option value="name">Alfabetisch (A–Z)</option>
+                  <option value="distance">Afstand · dichtbij eerst</option>
+                  <option value="price-low">Prijs · laag naar hoog</option>
+                  <option value="price-high">Prijs · hoog naar laag</option>
+                </select>
+              </label>
+              <button type="button" data-food-group-reset aria-label="Reset Après-ski &amp; uitgaan" disabled>Reset</button>
+            </div>
+            <ul class="food-list" data-village-list>
+              <li>
+                <a href="https://www.lafoliedouce.com/fr/val-thorens-apres-ski-clubbing.html" target="_blank" rel="noopener">La Folie Douce</a>
+                <p>Shows, dj’s en après-ski op het terras bij de blauwe Plein Sud.</p>
+                <p class="food-reviews"><span>Google 4,2/5 (3.206)</span></p>
+              </li>
+              <li>
+                <a href="https://360valthorens.com/" target="_blank" rel="noopener">Bar Le 360</a>
+                <p>Après-ski bij Les Chalets du Thorens. Ook te voet bereikbaar via het 2 Lacs-pad.</p>
+                <p class="food-reviews"><span>Google 4,0/5 (1.595)</span> <span>Tripadvisor 3,5/5 (105)</span></p>
+              </li>
+              <li data-price="2" data-distance="850">
+                <a href="https://www.favelavalthorens.com/" target="_blank" rel="noopener">Favela</a>
+                <p class="food-place">Rue de Gébroulaz</p>
+                <p>Latijns-Amerikaans eten en een feestbar voor later op de avond.</p>
+                <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 850 m lopen</span></p>
+                <p class="food-reviews"><span>Google 4,6/5 (1.408)</span> <span>Tripadvisor 4,8/5 (473)</span></p>
+              </li>
+              <li data-price="1" data-price-max="2" data-distance="850">
+                <a href="https://www.valthorens.com/restaurant/le-crewzer/" target="_blank" rel="noopener">Le Crewzer</a>
+                <p class="food-place">Rue de Gébroulaz</p>
+                <p>Bierbar met burgers en kip.</p>
+                <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs onder 30 euro">€–€€</span><span>ca. 850 m lopen</span></p>
+                <p class="food-reviews"><span>Google 4,7/5 (148)</span> <span>Tripadvisor 4,7/5 (14)</span></p>
+              </li>
+              <li data-price="1" data-distance="500">
+                <a href="https://reservation.valthorens.com/malaysia-bracelet/pass-d-acces-malaysia-night-club-6-nuits.html" target="_blank" rel="noopener">Le Malaysia</a>
+                <p>Nachtclub aan Rue de Caron met livemuziek en dj’s.</p>
+                <p class="food-meta"><span class="food-price" role="img" aria-label="Reguliere entree onder 15 euro">€</span><span>ca. 500 m lopen</span></p>
+                <p class="food-reviews"><span>Google 2,3/5 (409)</span> <span>Tripadvisor 2,6/5 (87)</span></p>
+              </li>
+              <li data-price="1" data-price-max="2" data-distance="875">
+                <a href="https://www.thefrogvt.com/" target="_blank" rel="noopener">The Frog</a>
+                <p>Britse pub met pubgerechten, sport op scherm en op sommige avonden livemuziek.</p>
+                <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs onder 30 euro">€–€€</span><span>ca. 875 m lopen</span></p>
+                <p class="food-reviews"><span>Google 4,7/5 (685)</span> <span>Tripadvisor 4,8/5 (415)</span></p>
+              </li>
+            </ul>
+          </details>
         </section>
         <p><a href="https://www.les3vallees.com/fr/news" target="_blank" rel="noopener">Evenementenagenda van Les 3 Vallées ↗</a></p>
       </div>
@@ -1313,15 +1365,15 @@ const villageComparators = {
   'price-low': (a, b) => a.price - b.price || villageByDistance(a, b),
   'price-high': (a, b) => b.maxPrice - a.maxPrice || villageByDistance(a, b),
 };
-let villageGroups;
-function getVillageGroups() {
-  return villageGroups ??= Array.from($('panel-food').querySelectorAll('[data-village-list]'), list => {
+let foodGroups;
+function getFoodGroups() {
+  return foodGroups ??= Array.from($('panel-food').querySelectorAll('[data-village-list], [data-grocery-list]'), list => {
     const controls = list.previousElementSibling;
     return {
-      list, controls,
+      list, controls, grocery: list.hasAttribute('data-grocery-list'),
       select: controls.querySelector('[data-food-group-order]'),
       reset: controls.querySelector('[data-food-group-reset]'),
-      entries: Array.from(list.querySelectorAll('li[data-price][data-distance]'), item => ({
+      entries: Array.from(list.querySelectorAll('li[data-distance]'), item => ({
         item, name: item.querySelector('a').textContent.trim(),
         price: Number(item.dataset.price), maxPrice: Number(item.dataset.priceMax ?? item.dataset.price),
         distance: Number(item.dataset.distance),
@@ -1329,7 +1381,10 @@ function getVillageGroups() {
     };
   });
 }
-function sortVillageGroup(group, order) {
+function getVillageGroups() {
+  return getFoodGroups().filter(group => !group.grocery);
+}
+function sortFoodGroup(group, order) {
   const sorted = [...group.entries].sort(villageComparators[order]);
   group.list.append(...sorted.map(entry => entry.item));
   group.select.value = order;
@@ -1357,21 +1412,21 @@ function sortVillagePlaces() {
     const sorted = groups.flatMap(group => group.entries).sort(villageComparators[order]);
     list.replaceChildren(...sorted.map(entry => entry.item));
   } else {
-    for (const group of groups) sortVillageGroup(group, order);
+    for (const group of groups) sortFoodGroup(group, order);
   }
 }
 $('village-sort').addEventListener('change', sortVillagePlaces);
 $('panel-food').addEventListener('change', event => {
   if (!event.target.matches('[data-food-group-order]')) return;
-  const group = getVillageGroups().find(candidate => candidate.select === event.target);
-  sortVillageGroup(group, group.select.value);
-  syncVillageSort();
+  const group = getFoodGroups().find(candidate => candidate.select === event.target);
+  sortFoodGroup(group, group.select.value);
+  if (!group.grocery) syncVillageSort();
 });
 $('panel-food').addEventListener('click', event => {
   if (!event.target.matches('[data-food-group-reset]')) return;
-  const group = getVillageGroups().find(candidate => candidate.reset === event.target);
-  sortVillageGroup(group, 'name');
-  syncVillageSort();
+  const group = getFoodGroups().find(candidate => candidate.reset === event.target);
+  sortFoodGroup(group, 'name');
+  if (!group.grocery) syncVillageSort();
   group.select.focus();
 });
 $('village-reset').onclick = () => {
