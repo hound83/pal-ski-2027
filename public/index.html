@@ -233,7 +233,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .resort-title h2{flex:1 1 8.5rem}
 .pair{grid-template-rows:repeat(4,auto);row-gap:0}
 .pair>div{display:grid;grid-row:1 / span 4;grid-template-rows:subgrid}
-.snow-scales{grid-template-rows:auto;padding-top:5px;font-size:var(--text-support);color:var(--subtle)}
 .piste-badge{
   flex:0 0 min(100%,var(--piste-badge-width,14rem));
   margin-left:auto;font-size:var(--text-support);font-weight:400;white-space:normal;
@@ -341,6 +340,12 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .food-category-controls label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .food-list .food-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:8px}
 .food-list .food-reviews{display:flex;flex-wrap:wrap;gap:0 10px;font-variant-numeric:tabular-nums}
+.grocery-period{margin:0 0 8px;color:var(--subtle);font-size:var(--text-support)}
+.grocery-hours{display:grid;gap:4px;margin:9px 0 0;font-size:var(--text-support)}
+.grocery-hours > div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}
+.grocery-hours dd{margin:0;font-variant-numeric:tabular-nums}
+.grocery-hours .grocery-sunday{font-weight:var(--weight-emphasis)}
+.food-list .grocery-contact a{font-size:inherit;font-weight:inherit}
 .food-price{display:inline-block;padding:1px 5px;border:1px solid var(--rule);border-radius:4px;color:inherit;background:var(--surface);font-variant-numeric:tabular-nums}
 #village-sorted[hidden]{display:none}
 .food-panel>p{margin:13px 0 2px}
@@ -441,10 +446,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
       </div>
       <div class="content">
         <div id="status" class="status" role="status"></div>
-        <div class="snow-scales pair">
-          <span id="scale-dal"></span>
-          <span id="scale-top"></span>
-        </div>
         <div id="resorts"></div>
         <details id="connections" class="connections">
           <summary>Dalverbindingen</summary>
@@ -480,6 +481,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
                 <h3>Sneeuwcijfers</h3>
                 <p>Actuele sneeuwhoogte in cm (<span class="h">gemiddeld rond vandaag</span> / <span class="o">gemiddeld rond gekozen datum</span> / <span class="p">projectie</span>).</p>
                 <p id="history-note">De gemiddelden komen uit eerdere seizoenen.</p>
+                <p><strong>Schaal sneeuwbalken</strong> · <span id="scale-dal"></span> en <span id="scale-top"></span>. Alle dorpen gebruiken dezelfde schaal per hoogte.</p>
                 <p>Voor Méribel DAL gebruiken we bij Mottaret de historische sneeuwhoogtes voor de Vanoise rond de meethoogte. <a href="https://www.data.gouv.fr/datasets/donnees-de-modele-de-simulation-nivologique" target="_blank" rel="noopener">Météo-France</a></p>
                 <p><strong>Trend sinds gisteren</strong> · <span class="up">↑ stijging</span> · — gelijk · <span class="down">↓ daling</span></p>
               </section>
@@ -760,6 +762,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
           </div>
           <details class="food-group">
             <summary>(Mini)supermarkten</summary>
+            <p class="grocery-period">Openingstijden voor 31 maart t/m 5 april 2027 · Winter- en weekroosters</p>
             <div class="food-controls food-category-controls">
               <label>Sorteer
                 <select data-food-group-order aria-label="Sorteer supermarkten" autocomplete="off">
@@ -771,46 +774,69 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             </div>
             <ul class="food-list" data-grocery-list>
               <li data-distance="400">
-                <a href="https://www.valthorens.com/commerce-service/carrefour-montagne-caron/" target="_blank" rel="noopener">Carrefour Montagne Caron</a>
+                <a href="https://www.carrefour.fr/magasin/montagne-val-thorens" target="_blank" rel="noopener">Carrefour Montagne Caron</a>
                 <p class="food-place">Rue de Caron · Résidence L’Arcelle</p>
-                <p>Supermarkt in het centrum. Volgens de dorpsgids dagelijks open tot 2 mei.</p>
                 <p class="food-meta">ca. 400 m lopen</p>
+                <dl class="grocery-hours">
+                  <div class="grocery-sunday"><dt>Zondag 4 april</dt><dd>08.00–12.30 en 15.30–20.00</dd></div>
+                  <div><dt>Overige reisdagen</dt><dd>Dezelfde uren</dd></div>
+                </dl>
               </li>
               <li data-distance="800">
                 <a href="https://www.carrefour.fr/magasin/montagne-val-thorens-peclet" target="_blank" rel="noopener">Carrefour Montagne Péclet</a>
                 <p class="food-place">Place Péclet · Le Portillo</p>
-                <p>Supermarkt bij Place Péclet.</p>
                 <p class="food-meta">ca. 800 m lopen</p>
+                <dl class="grocery-hours">
+                  <div class="grocery-sunday"><dt>Zondag 4 april</dt><dd>07.30–21.00</dd></div>
+                  <div><dt>Overige reisdagen</dt><dd>Dezelfde uren</dd></div>
+                </dl>
               </li>
               <li data-distance="350">
                 <a href="https://www.valthorens.com/commerce-service/proxi-super-les-temples-du-soleil/" target="_blank" rel="noopener">Proxi Super Les Temples du Soleil</a>
                 <p class="food-place">Rue du Soleil · Les Temples du Soleil</p>
-                <p>Buurtwinkel bij de appartementen van Les Temples du Soleil.</p>
                 <p class="food-meta">ca. 350 m lopen</p>
+                <dl class="grocery-hours">
+                  <div class="grocery-sunday"><dt>Zondag 4 april</dt><dd>Uren onbekend</dd></div>
+                  <div><dt>Overige reisdagen</dt><dd>Uren onbekend</dd></div>
+                </dl>
+                <p class="grocery-contact"><a href="tel:+33479000142">+33 4 79 00 01 42</a></p>
               </li>
               <li data-distance="875">
                 <a href="https://www.sherpa.net/magasins/val-thorens-balcons" target="_blank" rel="noopener">Sherpa Les Balcons</a>
                 <p class="food-place">Rue des Balcons</p>
-                <p>Dagelijks open in het seizoen. Met brood en viennoiserie.</p>
                 <p class="food-meta">ca. 875 m lopen</p>
+                <dl class="grocery-hours">
+                  <div class="grocery-sunday"><dt>Zondag 4 april</dt><dd>07.30–13.00 en 16.00–20.00</dd></div>
+                  <div><dt>Overige reisdagen</dt><dd>Dezelfde uren</dd></div>
+                </dl>
               </li>
               <li data-distance="775">
                 <a href="https://www.valthorens.com/commerce-service/sherpa-peclet/" target="_blank" rel="noopener">Sherpa Péclet</a>
                 <p class="food-place">Galerie Péclet</p>
-                <p>Dagelijks 07.30–20.30 uur volgens de winteruren.</p>
                 <p class="food-meta">ca. 775 m lopen</p>
+                <dl class="grocery-hours">
+                  <div class="grocery-sunday"><dt>Zondag 4 april</dt><dd>07.30–20.30</dd></div>
+                  <div><dt>Overige reisdagen</dt><dd>Dezelfde uren</dd></div>
+                </dl>
               </li>
               <li data-distance="375">
-                <a href="https://www.valthorens.com/commerce-service/spar-caron/" target="_blank" rel="noopener">SPAR Caron</a>
+                <a href="https://spar.casino.fr/stores/tl850/st-martin-de-belleville-val-thorens" target="_blank" rel="noopener">SPAR Caron</a>
                 <p class="food-place">Galerie Caron</p>
-                <p>Supermarkt in de winkelgalerij bij Place Caron.</p>
                 <p class="food-meta">ca. 375 m lopen</p>
+                <dl class="grocery-hours">
+                  <div class="grocery-sunday"><dt>Zondag 4 april</dt><dd>08.00–22.00</dd></div>
+                  <div><dt>Overige reisdagen</dt><dd>Dezelfde uren</dd></div>
+                </dl>
               </li>
               <li data-distance="225">
                 <a href="https://www.valthorens.com/commerce-service/spar-chamois-dor/" target="_blank" rel="noopener">SPAR Chamois d’Or</a>
                 <p class="food-place">Rue du Soleil · Le Chamois d’Or</p>
-                <p>Dichtstbijzijnde supermarkt vanaf het hotel.</p>
                 <p class="food-meta">ca. 225 m lopen</p>
+                <dl class="grocery-hours">
+                  <div class="grocery-sunday"><dt>Zondag 4 april</dt><dd>07.30–22.00 (indicatief)</dd></div>
+                  <div><dt>Overige reisdagen</dt><dd>Dezelfde uren</dd></div>
+                </dl>
+                <p class="grocery-contact"><a href="tel:+33479002028">+33 4 79 00 20 28</a></p>
               </li>
             </ul>
           </details>
