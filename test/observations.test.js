@@ -162,6 +162,15 @@ test('the saved next-day piste plan survives late day updates and is replaced by
   }), '2026-12-05');
   assert.equal(meribel(newDay).pistes.open, 17);
   assert.equal(meribel(newDay).pistes.period, 'day');
+
+  const mislabeled = mergeStoredReport(null, makeReport({
+    ...counts, date: '2026-12-05', operatingDate: '2026-12-06', reportedAt: '2026-12-05T08:30:00Z',
+  }), '2026-12-05');
+  const corrected = mergeStoredReport(mislabeled, makeReport({
+    ...counts, open: 17, date: '2026-12-05', period: 'day', reportedAt: '2026-12-05T08:30:00Z',
+  }), '2026-12-05');
+  assert.equal(meribel(corrected).pistes.period, 'day');
+  assert.equal(meribel(corrected).pistes.open, 17);
 });
 
 test('lift and descent state remains dated on failure while 24h snowfall is never reused', () => {

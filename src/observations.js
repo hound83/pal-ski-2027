@@ -146,10 +146,13 @@ function equivalent(a, b) {
   return stable(a) === stable(b);
 }
 
-function selectCounts(previous, incoming, today, slug, validate, preserveExisting) {
+function selectCounts(previous, incoming, today, slug, validate, preserveExisting, dayIsOpen) {
   const old = validate(previous, today, slug) ? clean(previous) : null;
   const current = validate(incoming, today, slug) ? clean(incoming) : null;
   if (!old || !current) return current || old;
+  // A fresh live bulletin supersedes a mistaken plan recorded earlier today.
+  if (dayIsOpen && old.period === 'plan' && current.period === 'day' && current.source === 'Lumiplan' &&
+      current.date === today && current.reportedAt && current.reportedAt >= (old.reportedAt ?? '')) return current;
   const oldDay = old.operatingDate ?? old.date;
   const currentDay = current.operatingDate ?? current.date;
   if (oldDay !== currentDay) return currentDay > oldDay ? current : old;
@@ -162,6 +165,8 @@ export function mergeStoredReport(previous, live, today, preserveExisting = fals
     resorts: SLUGS.map(slug => {
       const old = previous?.schemaVersion === 1 ? previous.resorts?.find(r => r.slug === slug) : null;
       const current = live.find(r => r.slug === slug);
+      const dayIsOpen = [current?.pistes, current?.lifts].some(counts =>
+        counts?.period === 'day' && counts.date === today && counts.open > 0);
       const pick = (a, b, validator, key) => select(
         validator(a, today, slug) ? clean(a) : null,
         validator(b, today, slug) ? clean(b) : null,
@@ -171,8 +176,8 @@ export function mergeStoredReport(previous, live, today, preserveExisting = fals
         slug,
         measurements: [0, 1].map(i => pick(old?.measurements?.[i], current?.measurements?.[i], validMeasurement)),
         dailyMeasurements: dailyHistory(old, current, today, slug, preserveExisting),
-        pistes: selectCounts(old?.pistes, current?.pistes, today, slug, validPistes, preserveExisting),
-        lifts: selectCounts(old?.lifts, current?.lifts, today, slug, validLifts, preserveExisting),
+        pistes: selectCounts(old?.pistes, current?.pistes, today, slug, validPistes, preserveExisting, dayIsOpen),
+        lifts: selectCounts(old?.lifts, current?.lifts, today, slug, validLifts, preserveExisting, dayIsOpen),
         descent: pick(old?.descent, current?.descent, validDescent),
         lastSnowfall: pick(old?.lastSnowfall, current?.lastSnowfall, validSnowfall, 'reportDate')
       };

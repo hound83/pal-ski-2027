@@ -129,7 +129,9 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(badge,/Morgen gepland[\s\S]*aria-label="63 van 84 pistes gepland"/);
   assert.match(badge,/Groen: 11 van 12/);
   assert.match(badge,/Zwart: 3 van 8/);
-  assert.match(vm.runInContext("report='2026-12-05'; const label=operationDayLabel(eveningPistes); report='2026-12-04'; label",ctx),/^Vandaag$/);
+  assert.equal(vm.runInContext("report='2026-12-05'; operationDayLabel(eveningPistes)",ctx),'Morgen gepland');
+  assert.equal(vm.runInContext("operationDayLabel({...eveningPistes, date:report, period:'day'})",ctx),'Vandaag');
+  vm.runInContext("report='2026-12-04'",ctx);
   ctx.catalogue = [12, 9, 24, 103].map(green => ({
     pistes: { date: fixture.date, open: 1, total: green + 45, byColour: {
       green: { open: 1, total: green }, blue: { open: 0, total: 25 },

@@ -6,7 +6,8 @@ import initialObservations from '../data/initial-observations.json';
 
 const STORAGE_KEY = 'last-valid-v1';
 const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
-const CACHE_VERSION = 'dated-piste-planning-v10';
+const CACHE_VERSION = 'dated-piste-planning-v11';
+const REPORT_CACHE_SECONDS = 300;
 const METEO_CACHE_SECONDS = 3600;
 const PRODUCTION_ORIGIN = 'https://pal-ski-2027.hound83.workers.dev';
 const CONNECTIONS_CACHE_SECONDS = 120;
@@ -135,7 +136,7 @@ export async function buildReport(env, {
 }
 
 async function connectionPlans({ now, fetchFn, sourceCache, origin }) {
-  const key = new Request(`${origin}/api/source-cache/connection-plans?date=${parisDate(now)}&schema=1`);
+  const key = new Request(`${origin}/api/source-cache/connection-plans?date=${parisDate(now)}&schema=2`);
   try {
     const saved = await sourceCache?.match(key);
     if (saved) return await saved.json();
@@ -176,7 +177,7 @@ export default {
     if (!['/api/report', '/api/connections'].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     if (url.pathname === '/api/connections') {
-      const key = new Request(url.origin + '/api/connections?schema=3&date=' + parisDate());
+      const key = new Request(url.origin + '/api/connections?schema=4&date=' + parisDate());
       let response = await caches.default.match(key);
       if (!response) {
         const current = await buildConnections(env, { sourceCache: caches.default, origin: url.origin });
@@ -189,7 +190,7 @@ export default {
     const key = new Request(url.origin + '/api/report?schema=' + CACHE_VERSION + '&date=' + parisDate());
     let response = await caches.default.match(key);
     if (!response) {
-      response = Response.json(await buildReport(env, { sourceCache: caches.default, sourceCacheOrigin: url.origin, waitUntil: promise => ctx.waitUntil(promise) }), { headers: { 'Cache-Control': 'public, max-age=900' } });
+      response = Response.json(await buildReport(env, { sourceCache: caches.default, sourceCacheOrigin: url.origin, waitUntil: promise => ctx.waitUntil(promise) }), { headers: { 'Cache-Control': `public, max-age=${REPORT_CACHE_SECONDS}` } });
       ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
     }
     return request.method === 'HEAD' ? new Response(null, { status: response.status, headers: response.headers }) : response;

@@ -240,9 +240,8 @@ export function parseBackup(html, resort, now = new Date()) {
   return result;
 }
 
-// The evening bulletin marks the next ski day's inventory as scheduled in its
-// standard view. Read the dated inventory so totals and piste colours share the
-// same scope, even when the headline counters cover only one sector.
+// Read the dated inventory so totals and piste colours share the same scope,
+// even when the headline counters cover only one sector.
 const LIFT_TYPES = new Set([
   'TRAM', 'GONDOLA', 'CABRIOLET_GONDOLA', 'FUNITEL', 'CHAIRLIFT',
   'DETACHABLE_CHAIRLIFT', 'DETACHABLE_BUBBLE_CHAIRLIFT', 'BUBBLE_CHAIRLIFT',
@@ -351,66 +350,84 @@ function lumiplanBulletin(html, resort, now) {
   const reportedAt = date && parisTimestamp(date, stamp[2]);
   if (!date || !reportedAt || Date.parse(reportedAt) > now.getTime()) return null;
   const updateWrapper = document.slice(Math.max(0, update.index - 256), update.index).match(/<div\b[^>]*>\s*$/i)?.[0] ?? '';
-  const evening = (htmlAttribute(updateWrapper, 'class') ?? '').split(/\s+/).includes('maj_soir');
-  const operatingDate = evening
-    ? new Date(Date.parse(date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)
-    : date;
-  return { document, date, time: stamp[2], reportedAt, evening, operatingDate };
+  const eveningMarker = (htmlAttribute(updateWrapper, 'class') ?? '').split(/\s+/).includes('maj_soir');
+  return { document, date, time: stamp[2], reportedAt, eveningMarker };
+}
+
+function nextDate(date) {
+  return new Date(Date.parse(date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+}
+
+function lumiplanRows(inventory) {
+  return divSections(inventory, 'POI_info').map(row => {
+    const typeBlock = divSections(row, 'poi_type_picto')[0] ?? '';
+    const type = /image\/type\/([A-Z_]+)\.svg/.exec(typeBlock)?.[1];
+    const states = [...row.matchAll(/image\/etats\/lp_runway_trail_([a-z_]+)\.svg/gi)];
+    const state = states.length === 1 && OPERATION_STATES.has(states[0][1]) ? states[0][1] : null;
+    return { row, type, state };
+  });
+}
+
+function operationPeriod({ time, eveningMarker }, rows) {
+  const alpine = rows.filter(({ type }) => LIFT_TYPES.has(type) || type?.startsWith('DOWNHILL_SKIING_'));
+  const operations = alpine.length ? alpine : rows.filter(({ type }) => type === 'LINK');
+  // The provider emits maj_soir during the ski day as well. A live opening
+  // takes precedence, and only the published evening schedule is a next-day plan.
+  if (alpine.some(({ state }) => state === 'opened')) return 'day';
+  const schedules = operations.flatMap(({ row, state }) => {
+    if (!state || state === 'out_period') return [];
+    const hours = cleanHtml(divSections(row, 'heure')[0] ?? '');
+    const times = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-–]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hours);
+    return times && times[1] < times[2] ? [[times[1], times[2]]] : [];
+  });
+  const beforeOpening = schedules.length ? schedules.every(([start]) => time < start) : eveningMarker && time < '08:00';
+  const afterClosing = schedules.length ? schedules.every(([, end]) => time >= end) : time >= '17:00';
+  const planned = operations.some(({ state }) => state === 'scheduled' || (!alpine.length && state === 'opened'));
+  if (afterClosing && eveningMarker && planned) return 'plan';
+  return beforeOpening || afterClosing ? null : 'day';
 }
 
 export function parseLumiplan(html, resort, now = new Date()) {
   const result = emptyResult(resort);
   const bulletin = lumiplanBulletin(html, resort, now);
   if (!bulletin) return result;
-  const { document, date, time, reportedAt, evening, operatingDate } = bulletin;
+  const { document, date, reportedAt } = bulletin;
   if (resort.slug === 'meribel') readMeribelSnow(document, resort, date, now, result);
   const inventory = divSections(document, 'bloc_pistes_remontees');
   if (inventory.length !== 1) return result;
+  const rows = lumiplanRows(inventory[0]);
+  const period = operationPeriod(bulletin, rows);
+  if (!period) return result;
+  const operatingDate = period === 'plan' ? nextDate(date) : date;
   const records = { pistes: new Map(), lifts: new Map() };
   const malformed = new Set();
-  for (const row of divSections(inventory[0], 'POI_info')) {
-    const typeBlock = divSections(row, 'poi_type_picto')[0] ?? '';
-    const type = /image\/type\/([A-Z_]+)\.svg/.exec(typeBlock)?.[1];
+  for (const { row, type, state } of rows) {
     const colour = /^(?:DOWNHILL_SKIING_)(GREEN|BLUE|RED|BLACK)$/.exec(type ?? '')?.[1]?.toLowerCase();
     const category = colour ? 'pistes' : LIFT_TYPES.has(type) ? 'lifts' : null;
     if (!category) continue;
     const name = cleanHtml(row.match(/<span\b[^>]*class=["'][^"']*\bnom\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? '');
-    const states = [...row.matchAll(/image\/etats\/lp_runway_trail_([a-z_]+)\.svg/gi)].map(match => match[1]);
-    if (!name || states.length !== 1 || !OPERATION_STATES.has(states[0])) { malformed.add(category); continue; }
+    if (!name || !state) { malformed.add(category); continue; }
     const openingTag = row.match(/^<div\b[^>]*>/i)?.[0] ?? '';
     const sourceId = htmlAttribute(openingTag, 'data-poi-id') || htmlAttribute(openingTag, 'data-id') || htmlAttribute(openingTag, 'id');
     const key = sourceId ? `id:${sourceId}` : `${type}:${normalized(name)}`;
     const previous = records[category].get(key);
-    if (previous && (previous.type !== type || previous.state !== states[0])) malformed.add(category);
-    records[category].set(key, { type, colour, state: states[0], row });
+    if (previous && (previous.type !== type || previous.state !== state)) malformed.add(category);
+    records[category].set(key, { type, colour, state });
   }
   for (const [field, unit] of [['pistes', 'pistes'], ['lifts', 'liften']]) {
     const total = records[field].size;
     if (malformed.has(field) || total < 1 || total > 1000) continue;
     const items = [...records[field].values()];
-    const available = item => item.state === 'opened' || (evening && item.state === 'scheduled');
+    const available = item => item.state === 'opened' || (period === 'plan' && item.state === 'scheduled');
     const open = items.filter(available).length;
-    if (!evening && open === 0) {
-      // Some stations clear live flags just before publishing their evening
-      // bulletin. Beyond the inventory's final closing time keep the last
-      // dated day snapshot instead of writing this transient zero.
-      const schedules = items.flatMap(item => {
-        const hours = cleanHtml(divSections(item.row, 'heure')[0] ?? '');
-        const times = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-–]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hours);
-        return times && times[1] < times[2] ? [{ startsAt: times[1], endsAt: times[2], scheduled: item.state === 'scheduled' }] : [];
-      });
-      const startsLater = schedules.filter(item => item.scheduled);
-      if (startsLater.length && startsLater.every(item => time < item.startsAt)) continue;
-      if (schedules.length && schedules.every(item => time >= item.endsAt)) continue;
-    }
     const byColour = field === 'pistes' ? Object.fromEntries(PISTE_COLOURS.map(colour => {
       const group = items.filter(item => item.colour === colour);
       return [colour, { open: group.filter(available).length, total: group.length }];
     })) : null;
     result[field] = {
-      open, total, date, operatingDate, period: evening ? 'plan' : 'day',
+      open, total, date, operatingDate, period,
       ...(byColour ? { byColour } : {}),
-      reportedAt, source: 'Lumiplan', sourceUrl: evening ? resort.operationsUrl.replace('isSoir=false', 'isSoir=true') : resort.operationsUrl,
+      reportedAt, source: 'Lumiplan', sourceUrl: period === 'plan' ? resort.operationsUrl.replace('isSoir=false', 'isSoir=true') : resort.operationsUrl,
       unit, scope: resort.operationsScope, priority: 0, retained: false,
     };
   }
@@ -422,9 +439,10 @@ const PLAN_MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juil
 
 export function parseConnectionPlans(html, resort, now = new Date()) {
   const bulletin = lumiplanBulletin(html, resort, now);
-  if (!bulletin?.evening || bulletin.date !== parisDate(now)) return [];
+  if (!bulletin?.eveningMarker || bulletin.date !== parisDate(now)) return [];
   const [inventory, extra] = divSections(bulletin.document, 'bloc_pistes_remontees');
-  if (!inventory || extra) return [];
+  if (!inventory || extra || operationPeriod(bulletin, lumiplanRows(inventory)) !== 'plan') return [];
+  const operatingDate = nextDate(bulletin.date);
   const sourceUrl = resort.operationsUrl.replace('isSoir=false', 'isSoir=true');
   return divSections(inventory, 'meteo_card').flatMap(sector => {
     const heading = normalized(divSections(sector, 'bloc_title')[0]);
@@ -447,9 +465,9 @@ export function parseConnectionPlans(html, resort, now = new Date()) {
       const explicitlyDated = /^ouverture le\b/.test(message);
       const openingDate = month && `${opening[3]}-${String(month).padStart(2, '0')}-${opening[1].padStart(2, '0')}`;
       const planned = (state === 'opened' || state === 'scheduled') &&
-        (!explicitlyDated || openingDate === bulletin.operatingDate);
+        (!explicitlyDated || openingDate === operatingDate);
       return [{ from: places.length === 2 ? places[0] : origin, to: places.at(-1), via: parts[1],
-        planned, date: bulletin.operatingDate, sourceUrl }];
+        planned, date: operatingDate, sourceUrl }];
     });
   });
 }

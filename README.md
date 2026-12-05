@@ -11,7 +11,7 @@ Hosted on Cloudflare Workers. A compact Dutch snow dashboard for the PAL trip, 3
 - Snowfall in the last 24 hours and the forecast for the coming seven days.
 - Open pistes / total, with extra village details: pistes, lifts, valley descent, last snowfall, measurement dates, sources and official webcams.
 - An Eten & uitgaan tab with village restaurants grouped by cuisine, piste lunch stops grouped by ski area and nightlife, with links to venue information or maps.
-- Village venues have estimated price brackets and walking distances. The default order is alphabetical within each category. Visitors can sort within categories or across all village venues by name, distance, or price in either direction. Walking distances are calculated locally from OpenStreetMap footpaths and streets and rounded for display.
+- Village venues show Google and Tripadvisor ratings where available, with estimated price brackets and walking distances. The default order is alphabetical. Each category can be sorted and reset separately, and the page also supports sorting across village venues by name, distance, or price in either direction. Walking distances are calculated locally from OpenStreetMap footpaths and streets and rounded for display.
 - Click anywhere on a village card to open or close its details. Source and webcam links remain independently clickable. All cards start collapsed.
 - The alpine styling and Cloudflare Web Analytics are retained.
 
@@ -40,7 +40,7 @@ Snow depth is converted from metres to centimetres. The individual record's `val
 
 The archive's summit field has no confirmed matching station identity, so this adapter contributes valley depth only. It does not derive 24-hour snow or a last-snowfall date from the total depth. Original measurement times and station metadata remain intact in durable storage. Missing or invalid source fields cannot erase a previous valid report.
 
-Piste and lift counts come from the official [Lumiplan](https://www.lumiplan.com/smart-tourism-ski/stations-temps-reel) resort inventories. The day bulletin supplies confirmed openings. When the evening bulletin is published, its open and scheduled entries supply the explicitly labelled plan for the next ski day. A temporary zero before operations start or after the listed closing times does not replace the last valid daytime count. The four piste difficulty totals use the same inventory and resort coverage as the overall piste count. Saved opening and valley-descent reports retain their original date and source.
+Piste and lift counts come from the official [Lumiplan](https://www.lumiplan.com/smart-tourism-ski/stations-temps-reel) resort inventories. The day bulletin supplies confirmed openings when lifts or pistes are operating. After closing, a published evening schedule supplies the plan for the next ski day. The plan remains visible until a new day bulletin confirms openings. The four piste difficulty totals use the same inventory and resort coverage as the overall piste count. Saved opening and valley-descent reports retain their original date and source.
 
 The valley links panel uses the [Les 3 Vallées opening report](https://www.les3vallees.com/en/live/lifts-and-trails-opening). A separate trigger checks it every 15 minutes from 06:00 through 16:45 UTC. Confirmed openings are kept in shared storage for the French calendar day, separately for each direction and named link. Outside the published hours, a previously confirmed opening can be shown as Vandaag open geweest. Morgen gepland requires a matching entry in Lumiplan's evening bulletin for the following day. If only a generic closed status is available after hours, the daytime status remains unknown.
 
@@ -54,7 +54,7 @@ A SQLite-backed Cloudflare Durable Object stores the last valid measurement for 
 
 The checked initial observations fill gaps in storage without replacing newer reports. They contain no forecast or rolling 24-hour amount. Once live data arrives, it takes precedence according to its date and source.
 
-The Worker refreshes on demand with a 15-minute response cache. A scheduled refresh runs every six hours, including when nobody is visiting. The open page refreshes every 30 minutes. Browser storage provides an additional local fallback; a browser-storage error does not interrupt fresh data.
+The Worker refreshes on demand with a five-minute response cache. A scheduled refresh runs every six hours, including when nobody is visiting. The open page refreshes every five minutes. Browser storage provides an additional local fallback; a browser-storage error does not interrupt fresh data.
 
 The Durable Object binding and migration in wrangler.toml are provisioned by deployment. No manual namespace/database ID is required. The storage write path is private to the Worker; public requests cannot submit measurements. If server storage is unavailable, live source data continues to work.
 

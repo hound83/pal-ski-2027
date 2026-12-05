@@ -318,6 +318,24 @@ test('the published evening phase counts scheduled piste colours and lifts for t
   });
 });
 
+test('Lumiplan evening markup does not turn live openings or a morning schedule into a next-day plan', () => {
+  const bulletin = operations().replace(
+    '<span class="intro_maj">Mis à jour le 04/12/2026 à 14:42</span>',
+    '<div class="maj_soir"><span class="intro_maj">Mis à jour le 04/12/2026 à 10:12</span></div>',
+  );
+  const day = parseLumiplan(bulletin, RESORTS[0], new Date('2026-12-04T10:00:00Z'));
+  assert.deepEqual([day.pistes.open, day.lifts.open], [59, 23]);
+  assert.equal(day.pistes.operatingDate, '2026-12-04');
+  assert.equal(day.pistes.period, 'day');
+  assert.equal(day.lifts.sourceUrl, RESORTS[0].operationsUrl);
+
+  const before = bulletin.replace('10:12', '07:45')
+    .replaceAll('lp_runway_trail_opened.svg', 'lp_runway_trail_scheduled.svg');
+  const morning = parseLumiplan(before, RESORTS[0], new Date('2026-12-04T07:00:00Z'));
+  assert.equal(morning.pistes, null);
+  assert.equal(morning.lifts, null);
+});
+
 test('an all-closed live inventory after its final operating time does not erase the day count', () => {
   const closed = operations().replace('14:42', '18:15')
     .replaceAll('lp_runway_trail_opened.svg', 'lp_runway_trail_closed.svg')

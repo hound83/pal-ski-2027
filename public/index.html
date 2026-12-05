@@ -335,9 +335,13 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .food-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
 .food-controls label{font-size:var(--text-support)}
 .food-controls select,.food-controls button{min-height:40px;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--snow);color:inherit;font:inherit;font-size:var(--text-support)}
+.food-controls[hidden]{display:none}
 .food-controls button:disabled{opacity:.55;cursor:default}
+.food-category-controls{margin:0 0 8px}
+.food-category-controls label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .food-note{margin:6px 0 10px;color:var(--subtle);font-size:var(--text-support)}
 .food-list .food-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:8px}
+.food-list .food-reviews{display:flex;flex-wrap:wrap;gap:0 10px;font-variant-numeric:tabular-nums}
 .food-price{display:inline-block;padding:1px 5px;border:1px solid var(--rule);border-radius:4px;color:inherit;background:var(--surface);font-variant-numeric:tabular-nums}
 #village-sorted[hidden]{display:none}
 .food-panel>p{margin:13px 0 2px}
@@ -504,6 +508,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
           <div class="food-controls">
             <label for="village-sort">Sorteer</label>
             <select id="village-sort" autocomplete="off">
+              <option value="custom" hidden>Per categorie ingesteld</option>
               <optgroup label="Per categorie">
                 <option value="category:name">Alfabetisch (A–Z)</option>
                 <option value="category:distance">Afstand · dichtbij eerst</option>
@@ -519,44 +524,243 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             </select>
             <button type="button" id="village-reset" disabled>Reset</button>
           </div>
-          <p class="food-note">Geschatte loopafstand vanaf het hotel. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a></p>
           <details class="food-note">
-            <summary>Prijsklassen per persoon (€–€€€€€)</summary>
-            <p>Richtprijs voor een hoofdgerecht, snack of entree. € onder 15 · €€ 15–29 · €€€ 30–49 · €€€€ 50–84 · €€€€€ vanaf 85. Enkele prijzen zijn ingeschat op basis van het soort zaak.</p>
+            <summary>Prijsklassen &amp; bronnen</summary>
+            <p>Richtprijs per persoon voor een hoofdgerecht, snack, drankje of entree. € onder 15 · €€ 15–29 · €€€ 30–49 · €€€€ 50–84 · €€€€€ vanaf 85.</p>
+            <p>Reviews: <a href="https://wanderlog.com/list/geoCategory/378738/best-restaurants-to-have-dinner-in-val-thorens" target="_blank" rel="noopener">Google via Wanderlog</a> en <a href="https://www.tripadvisor.fr/Restaurants-g196716-Val_Thorens_Saint_Martin_de_Belleville_Les_Belleville_Savoie_Auvergne_Rhone_Alpes.html" target="_blank" rel="noopener">Tripadvisor</a>. Geraadpleegd op 5 december 2026.</p>
+            <p>Loopafstanden vanaf Hotel Bel Horizon · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-bijdragers</a></p>
           </details>
           <ul class="food-list" id="village-sorted" aria-label="Gesorteerde adressen in Val Thorens" hidden></ul>
           <div id="village-groups">
             <details class="food-group" open>
               <summary>Savoyaards &amp; kaasgerechten</summary>
-              <ul class="food-list">
-                <li data-price="3" data-distance="975"><a href="https://la-cabane-valthorens.fr/" target="_blank" rel="noopener">La Cabane</a><p class="food-place">Rue des Balcons</p><p>Fondue, raclette en steengrill in een houten chalet.</p><p class="food-meta"><span class="food-price" role="img" title="Indicatie voor fondue of raclette" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 975 m lopen</span></p></li>
-                <li data-price="3" data-distance="675"><a href="https://www.beaumier.com/fr/proprietes/hotel-le-val-thorens/gastronomie/" target="_blank" rel="noopener">La Fondue</a><p class="food-place">Place de l’Église</p><p>Fondue, raclette en tartiflette om te delen.</p><p class="food-meta"><span class="food-price" role="img" title="Fondues en raclette uit de avondkaart" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 675 m lopen</span></p></li>
-                <li data-price="3" data-distance="925"><a href="https://www.les3vallees.com/fr/news/nouveautes-domaine-skiable" target="_blank" rel="noopener">Le Bouchon Alpin</a><p class="food-place">Rue des Balcons</p><p>Lyonese bistrokeuken en Savoyaardse specialiteiten.</p><p class="food-meta"><span class="food-price" role="img" title="Schatting voor een bistrohoofdgerecht" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 925 m lopen</span></p></li>
-                <li data-price="3" data-distance="125"><a href="https://www.google.com/maps/search/?api=1&amp;query=Le+Vieux+Chalet+Val+Thorens" target="_blank" rel="noopener" title="Bekijk op de kaart">Le Vieux Chalet</a><p class="food-place">Rue du Soleil</p><p>Savoyaardse klassiekers zoals raclette en berthoud met Abondance-kaas.</p><p class="food-meta"><span class="food-price" role="img" title="Hoofdgerechten op de kaart rond 27–44 euro" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 125 m lopen</span></p></li>
+              <div class="food-controls food-category-controls">
+                <label>Sorteer
+                  <select data-food-group-order aria-label="Sorteer Savoyaards &amp; kaasgerechten" autocomplete="off">
+                    <option value="name">Alfabetisch (A–Z)</option>
+                    <option value="distance">Afstand · dichtbij eerst</option>
+                    <option value="price-low">Prijs · laag naar hoog</option>
+                    <option value="price-high">Prijs · hoog naar laag</option>
+                  </select>
+                </label>
+                <button type="button" data-food-group-reset aria-label="Reset Savoyaards &amp; kaasgerechten" disabled>Reset</button>
+              </div>
+              <ul class="food-list" data-village-list>
+                <li data-price="3" data-distance="900">
+                  <a href="https://www.valthorens.com/restaurant/bar-restaurant-lauberge-des-balcons/" target="_blank" rel="noopener">L’Auberge des Balcons</a>
+                  <p class="food-place">Rue des Balcons</p>
+                  <p>Fondue, raclette en andere streekgerechten in een chalet.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 900 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,4/5 (914)</span> <span>Tripadvisor 4,5/5 (1.082)</span></p>
+                </li>
+                <li data-price="3" data-distance="975">
+                  <a href="https://la-cabane-valthorens.fr/" target="_blank" rel="noopener">La Cabane</a>
+                  <p class="food-place">Rue des Balcons</p>
+                  <p>Fondue, raclette en steengrill in een houten chalet.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 975 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,6/5 (617)</span> <span>Tripadvisor 4,6/5 (73)</span></p>
+                </li>
+                <li data-price="3" data-distance="1300">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-la-cave/" target="_blank" rel="noopener">La Cave</a>
+                  <p class="food-place">Hôtel Koh-I Nor · Rue de Gébroulaz</p>
+                  <p>Fondue en raclette in de Savoyaardse eetzaal.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 1,3 km lopen</span></p>
+                  <p class="food-reviews"><span>Tripadvisor 4,5/5 (53)</span></p>
+                </li>
+                <li data-price="2" data-distance="325">
+                  <a href="https://www.restaurant-lagrange-valthorens.com/" target="_blank" rel="noopener">La Grange</a>
+                  <p class="food-place">Rue du Soleil · Les Temples du Soleil</p>
+                  <p>Savoyaardse gerechten en pizza’s.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 325 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,4/5 (1.004)</span> <span>Tripadvisor 4,0/5 (827)</span></p>
+                </li>
+                <li data-price="3" data-distance="450">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-le-tivoli/" target="_blank" rel="noopener">Le Tivoli</a>
+                  <p class="food-place">Rue de Caron</p>
+                  <p>Pizza en Savoyaardse gerechten bij Place Caron.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 450 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,7/5 (1.180)</span> <span>Tripadvisor 4,3/5 (469)</span></p>
+                </li>
+                <li data-price="3" data-distance="125">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-le-vieux-chalet/" target="_blank" rel="noopener">Le Vieux Chalet</a>
+                  <p class="food-place">Rue du Soleil</p>
+                  <p>Savoyaardse klassiekers zoals raclette en berthoud met Abondance-kaas.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 125 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,4/5 (434)</span> <span>Tripadvisor 4,2/5 (440)</span></p>
+                </li>
               </ul>
             </details>
             <details class="food-group">
               <summary>Brasserie, pizza &amp; grill</summary>
-              <ul class="food-list">
-                <li data-price="4" data-distance="900"><a href="https://www.google.com/maps/search/?api=1&amp;query=Club+72+Val+Thorens" target="_blank" rel="noopener" title="Bekijk op de kaart">Club 72</a><p class="food-place">Rue de Gébroulaz</p><p>Steakhouse met Aubrac-rundvlees, cocktails en een vegetarisch hoofdgerecht.</p><p class="food-meta"><span class="food-price" role="img" title="Indicatie voor een steak van de grill. Andere hoofdgerechten kunnen lager uitvallen" aria-label="Richtprijs 50–84 euro">€€€€</span><span>ca. 900 m lopen</span></p></li>
-                <li data-price="3" data-distance="425"><a href="https://la-maison-valthorens.fr/" target="_blank" rel="noopener">La Maison</a><p class="food-place">Galerie Caron</p><p>Brasserie en pizza’s overdag, streekgerechten in de avond.</p><p class="food-meta"><span class="food-price" role="img" title="Hoofdgerechten op de kaart rond 36–46 euro" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 425 m lopen</span></p></li>
-                <li data-price="2" data-distance="250"><a href="https://www.restaurant-lechaudronmagique-valthorens.com/en" target="_blank" rel="noopener">Le Chaudron Magique</a><p class="food-place">Rue du Soleil · halte Montana</p><p>Pizza’s en Savoyaardse gerechten.</p><p class="food-meta"><span class="food-price" role="img" title="Pizza’s en diverse hoofdgerechten op de kaart" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 250 m lopen</span></p></li>
-                <li data-price="2" data-distance="70"><a href="https://www.lerendezvousvalthorens.com/" target="_blank" rel="noopener">Le Rendez-Vous</a><p class="food-place">Rue du Soleil · bij Castor en Pollux</p><p>Italiaanse en mediterrane gerechten, met een terras aan de piste.</p><p class="food-meta"><span class="food-price" role="img" title="Veel pizza’s en pasta’s op de lunchkaart kosten 19–29 euro" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 70 m lopen</span></p></li>
+              <div class="food-controls food-category-controls">
+                <label>Sorteer
+                  <select data-food-group-order aria-label="Sorteer Brasserie, pizza &amp; grill" autocomplete="off">
+                    <option value="name">Alfabetisch (A–Z)</option>
+                    <option value="distance">Afstand · dichtbij eerst</option>
+                    <option value="price-low">Prijs · laag naar hoog</option>
+                    <option value="price-high">Prijs · hoog naar laag</option>
+                  </select>
+                </label>
+                <button type="button" data-food-group-reset aria-label="Reset Brasserie, pizza &amp; grill" disabled>Reset</button>
+              </div>
+              <ul class="food-list" data-village-list>
+                <li data-price="4" data-distance="900">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-club-72-steak-house/" target="_blank" rel="noopener">Club 72 Steak House</a>
+                  <p class="food-place">Rue de Gébroulaz</p>
+                  <p>Steakhouse met Aubrac-rundvlees, cocktails en een vegetarisch hoofdgerecht.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 50–84 euro">€€€€</span><span>ca. 900 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,5/5 (789)</span> <span>Tripadvisor 4,6/5 (360)</span></p>
+                </li>
+                <li data-price="3" data-distance="100">
+                  <a href="https://www.valthorens.com/restaurant/bar-restaurant-enjoy-it/" target="_blank" rel="noopener">Enjoy-It</a>
+                  <p class="food-place">Rue du Soleil</p>
+                  <p>Pizza, brasserieklassiekers en Savoyaardse gerechten.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 100 m lopen</span></p>
+                  <p class="food-reviews"><span>Tripadvisor 4,9/5 (30)</span></p>
+                </li>
+                <li data-price="3" data-distance="500">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-il-gusto/" target="_blank" rel="noopener">Il Gusto</a>
+                  <p class="food-place">Résidence Oxalys</p>
+                  <p>Italiaanse keuken met pizza’s en pasta’s.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 500 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,5/5 (472)</span> <span>Tripadvisor 4,5/5 (180)</span></p>
+                </li>
+                <li data-price="2" data-distance="775">
+                  <a href="https://www.valthorens.com/restaurant/johns-american-restaurant/" target="_blank" rel="noopener">John’s American Restaurant</a>
+                  <p class="food-place">Péclet · Immeuble les 3 Vallées</p>
+                  <p>Amerikaanse burgers, wings en grillgerechten.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 775 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,6/5 (503)</span> <span>Tripadvisor 4,3/5 (422)</span></p>
+                </li>
+                <li data-price="3" data-distance="825">
+                  <a href="https://www.valthorens.com/restaurant/johns-scandinavian-restaurant/" target="_blank" rel="noopener">John’s Scandinavian Restaurant</a>
+                  <p class="food-place">Rue de Gébroulaz</p>
+                  <p>Scandinavische brasserie met een wijnbar.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 825 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,5/5 (176)</span> <span>Tripadvisor 4,6/5 (230)</span></p>
+                </li>
+                <li data-price="2" data-distance="250">
+                  <a href="https://www.restaurant-lechaudronmagique-valthorens.com/en" target="_blank" rel="noopener">Le Chaudron Magique</a>
+                  <p class="food-place">Rue du Soleil · halte Montana</p>
+                  <p>Pizza’s en Savoyaardse gerechten.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 250 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,6/5 (777)</span> <span>Tripadvisor 4,1/5 (269)</span></p>
+                </li>
               </ul>
             </details>
             <details class="food-group">
-              <summary>Ontbijt, koffie &amp; snelle hap</summary>
-              <ul class="food-list">
-                <li data-price="1" data-distance="400"><a href="https://laboulangeriedevaltho.fr/" target="_blank" rel="noopener">La Boulangerie de Val Tho</a><p class="food-place">Galerie Caron</p><p>Brood en zoete broodjes voor het ontbijt.</p><p class="food-meta"><span class="food-price" role="img" title="Schatting voor broodjes of viennoiserie" aria-label="Richtprijs onder 15 euro">€</span><span>ca. 400 m lopen</span></p></li>
-                <li data-price="2" data-distance="825"><a href="https://www.google.com/maps/search/?api=1&amp;query=Le+Comptoir+des+Saints+P%C3%A8res+Val+Thorens" target="_blank" rel="noopener" title="Bekijk op de kaart">Le Comptoir des Saints Pères</a><p class="food-place">Galerie Péclet</p><p>Crêperie en theesalon.</p><p class="food-meta"><span class="food-price" role="img" title="Schatting voor een crêpe met iets te drinken" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 825 m lopen</span></p></li>
-                <li data-price="1" data-distance="400"><a href="https://zigzagcafe.fr/" target="_blank" rel="noopener">Zig Zag Café</a><p class="food-place">Rue de Caron</p><p>Specialty coffee, bagels en huisgemaakt gebak.</p><p class="food-meta"><span class="food-price" role="img" title="Schatting voor koffie met een snack" aria-label="Richtprijs onder 15 euro">€</span><span>ca. 400 m lopen</span></p></li>
+              <summary>Ontbijt, koffie &amp; lunch</summary>
+              <div class="food-controls food-category-controls">
+                <label>Sorteer
+                  <select data-food-group-order aria-label="Sorteer Ontbijt, koffie &amp; lunch" autocomplete="off">
+                    <option value="name">Alfabetisch (A–Z)</option>
+                    <option value="distance">Afstand · dichtbij eerst</option>
+                    <option value="price-low">Prijs · laag naar hoog</option>
+                    <option value="price-high">Prijs · hoog naar laag</option>
+                  </select>
+                </label>
+                <button type="button" data-food-group-reset aria-label="Reset Ontbijt, koffie &amp; lunch" disabled>Reset</button>
+              </div>
+              <ul class="food-list" data-village-list>
+                <li data-price="2" data-distance="825">
+                  <a href="https://www.valthorens.com/restaurant/belleville-diner/" target="_blank" rel="noopener">Belleville Diner</a>
+                  <p class="food-place">Galerie Péclet</p>
+                  <p>Brunch, koffie en Amerikaans geïnspireerde gerechten. Seizoensdata nog te bevestigen.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 825 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,4/5 (131)</span> <span>Tripadvisor 4,5/5 (27)</span></p>
+                </li>
+                <li data-price="3" data-distance="425">
+                  <a href="https://la-maison-valthorens.fr/" target="_blank" rel="noopener">La Maison</a>
+                  <p class="food-place">Galerie Caron</p>
+                  <p>Brasserie en pizza’s overdag, streekgerechten in de avond.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 425 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,5/5 (1.621)</span> <span>Tripadvisor 4,3/5 (1.247)</span></p>
+                </li>
+                <li data-price="2" data-distance="850">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-le-cafe-peclet/" target="_blank" rel="noopener">Le Café Péclet</a>
+                  <p class="food-place">Rue du Slalom</p>
+                  <p>Lunch en Savoyaardse gerechten bij Péclet.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 850 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,7/5 (462)</span> <span>Tripadvisor 4,4/5 (162)</span></p>
+                </li>
+                <li data-price="2" data-distance="500">
+                  <a href="https://www.valthorens.com/restaurant/bar-restaurant-le-coq/" target="_blank" rel="noopener">Le Coq</a>
+                  <p class="food-place">Place Caron</p>
+                  <p>Wijnbar met tapas en burgers voor een informele lunch.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 500 m lopen</span></p>
+                  <p class="food-reviews"><span>Tripadvisor 4,2/5 (83)</span></p>
+                </li>
+                <li data-price="2" data-distance="70">
+                  <a href="https://www.lerendezvousvalthorens.com/" target="_blank" rel="noopener">Le Rendez-Vous</a>
+                  <p class="food-place">Rue du Soleil · bij Castor en Pollux</p>
+                  <p>Ontbijt, Italiaanse gerechten en een terras aan de piste.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 70 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,2/5 (516)</span> <span>Tripadvisor 4,1/5 (512)</span></p>
+                </li>
+                <li data-price="1" data-distance="400">
+                  <a href="https://www.valthorens.com/commerce-service/zig-zag-cafe-coffee-shop/" target="_blank" rel="noopener">Zig Zag Café</a>
+                  <p class="food-place">Rue de Caron</p>
+                  <p>Specialty coffee, bagels en huisgemaakt gebak.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs onder 15 euro">€</span><span>ca. 400 m lopen</span></p>
+                </li>
               </ul>
             </details>
             <details class="food-group">
               <summary>Uitgebreid tafelen</summary>
-              <ul class="food-list">
-                <li data-price="5" data-distance="1300"><a href="https://etincelles.com/en/restaurant/diamant-noir-restaurant/" target="_blank" rel="noopener">Le Diamant Noir</a><p class="food-place">Hôtel Koh-I Nor · Rue de Gébroulaz</p><p>Gastronomisch diner. Volgens het hotel deze winter tot en met 2 april.</p><p class="food-meta"><span class="food-price" role="img" title="Prijsindicatie voor een gastronomisch menu" aria-label="Richtprijs 85 euro of meer">€€€€€</span><span>ca. 1,3 km lopen</span></p></li>
-                <li data-price="5" data-distance="1100"><a href="https://www.hotelpashmina.com/en/eating-out-val-thorens-restaurant/les-explorateurs-en/" target="_blank" rel="noopener">Les Explorateurs</a><p class="food-place">Hôtel Pashmina · Rue des Dalles</p><p>Gastronomisch diner met producten uit de bergen.</p><p class="food-meta"><span class="food-price" role="img" title="Prijsindicatie voor een gastronomisch menu" aria-label="Richtprijs 85 euro of meer">€€€€€</span><span>ca. 1,1 km lopen</span></p></li>
+              <div class="food-controls food-category-controls">
+                <label>Sorteer
+                  <select data-food-group-order aria-label="Sorteer Uitgebreid tafelen" autocomplete="off">
+                    <option value="name">Alfabetisch (A–Z)</option>
+                    <option value="distance">Afstand · dichtbij eerst</option>
+                    <option value="price-low">Prijs · laag naar hoog</option>
+                    <option value="price-high">Prijs · hoog naar laag</option>
+                  </select>
+                </label>
+                <button type="button" data-food-group-reset aria-label="Reset Uitgebreid tafelen" disabled>Reset</button>
+              </div>
+              <ul class="food-list" data-village-list>
+                <li data-price="4" data-distance="825">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-la-pause-de-pierrette/" target="_blank" rel="noopener">La Pause de Pierrette</a>
+                  <p class="food-place">Grande Rue · bij Place Péclet</p>
+                  <p>Eigentijds Frans diner en een bar met terras.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 50–84 euro">€€€€</span><span>ca. 825 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,4/5 (148)</span> <span>Tripadvisor 4,4/5 (257)</span></p>
+                </li>
+                <li data-price="3" data-distance="825">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-la-rotisserie-fahrenheit-seven/" target="_blank" rel="noopener">La Rôtisserie – Fahrenheit Seven</a>
+                  <p class="food-place">Hôtel Fahrenheit Seven · Rue de la Lombarde</p>
+                  <p>Italiaans diner met pizza, pasta en mediterrane gerechten.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 30–49 euro">€€€</span><span>ca. 825 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,6/5 (272)</span> <span>Tripadvisor 4,2/5 (73)</span></p>
+                </li>
+                <li data-price="4" data-distance="1100">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-le-base-camp/" target="_blank" rel="noopener">Le Base Camp</a>
+                  <p class="food-place">Hôtel Pashmina · Rue des Dalles</p>
+                  <p>Bistronomisch diner met regionale ingrediënten.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 50–84 euro">€€€€</span><span>ca. 1,1 km lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,7/5 (56)</span> <span>Tripadvisor 4,5/5 (113)</span></p>
+                </li>
+                <li data-price="4" data-distance="825">
+                  <a href="https://www.valthorens.com/restaurant/restaurant-le-confidentiel/" target="_blank" rel="noopener">Le Confidentiel</a>
+                  <p class="food-place">Hôtel 3 Vallées · Grande Rue</p>
+                  <p>Kleinschalig diner met een seizoensmenu.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 50–84 euro">€€€€</span><span>ca. 825 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,6/5 (54)</span> <span>Tripadvisor 4,6/5 (116)</span></p>
+                </li>
+                <li data-price="5" data-distance="1100">
+                  <a href="https://www.hotelpashmina.com/en/eating-out-val-thorens-restaurant/les-explorateurs-en/" target="_blank" rel="noopener">Les Explorateurs</a>
+                  <p class="food-place">Hôtel Pashmina · Rue des Dalles</p>
+                  <p>Gastronomisch diner met producten uit de bergen.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 85 euro of meer">€€€€€</span><span>ca. 1,1 km lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,7/5 (109)</span> <span>Tripadvisor 4,5/5 (152)</span></p>
+                </li>
+                <li data-price="4" data-distance="375">
+                  <a href="https://www.valthorens.com/restaurant/neva-restaurant/" target="_blank" rel="noopener">Nêva</a>
+                  <p class="food-place">Rue de Caron · Résidence l’Arcelle</p>
+                  <p>Huisgemaakte Franse gerechten met ingrediënten uit de streek.</p>
+                  <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 50–84 euro">€€€€</span><span>ca. 375 m lopen</span></p>
+                  <p class="food-reviews"><span>Google 4,8/5 (156)</span> <span>Tripadvisor 5,0/5 (40)</span></p>
+                </li>
               </ul>
             </details>
           </div>
@@ -612,11 +816,54 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
         </section>
         <section>
           <h2>Après-ski &amp; uitgaan</h2>
-          <ul class="food-list">
-            <li><a href="https://www.lafoliedouce.com/fr/val-thorens-apres-ski-clubbing.html" target="_blank" rel="noopener">La Folie Douce</a><p>Shows, dj’s en après-ski op het terras bij de blauwe Plein Sud.</p></li>
-            <li><a href="https://360valthorens.com/" target="_blank" rel="noopener">Bar Le 360</a><p>Après-ski bij Les Chalets du Thorens. Ook te voet bereikbaar via het 2 Lacs-pad.</p></li>
-            <li data-price="1" data-distance="500"><a href="https://reservation.valthorens.com/malaysia-bracelet/pass-d-acces-malaysia-night-club-6-nuits.html" target="_blank" rel="noopener">Le Malaysia</a><p>Nachtclub aan Rue de Caron met livemuziek en dj’s.</p><p class="food-meta"><span class="food-price" role="img" title="Reguliere entree volgens Val Thorens Réservation, speciale avonden kunnen afwijken" aria-label="Richtprijs onder 15 euro">€</span><span>ca. 500 m lopen</span></p></li>
-            <li data-price="2" data-distance="875"><a href="https://www.thefrogvt.com/" target="_blank" rel="noopener">The Frog</a><p>Britse pub met pubgerechten, sport op scherm en op sommige avonden livemuziek.</p><p class="food-meta"><span class="food-price" role="img" title="Indicatie voor een pubmaaltijd" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 875 m lopen</span></p></li>
+          <div class="food-controls food-category-controls">
+            <label>Sorteer
+              <select data-food-group-order aria-label="Sorteer Après-ski &amp; uitgaan" autocomplete="off">
+                <option value="name">Alfabetisch (A–Z)</option>
+                <option value="distance">Afstand · dichtbij eerst</option>
+                <option value="price-low">Prijs · laag naar hoog</option>
+                <option value="price-high">Prijs · hoog naar laag</option>
+              </select>
+            </label>
+            <button type="button" data-food-group-reset aria-label="Reset Après-ski &amp; uitgaan" disabled>Reset</button>
+          </div>
+          <ul class="food-list" data-village-list>
+            <li>
+              <a href="https://www.lafoliedouce.com/fr/val-thorens-apres-ski-clubbing.html" target="_blank" rel="noopener">La Folie Douce</a>
+              <p>Shows, dj’s en après-ski op het terras bij de blauwe Plein Sud.</p>
+              <p class="food-reviews"><span>Google 4,2/5 (3.206)</span></p>
+            </li>
+            <li>
+              <a href="https://360valthorens.com/" target="_blank" rel="noopener">Bar Le 360</a>
+              <p>Après-ski bij Les Chalets du Thorens. Ook te voet bereikbaar via het 2 Lacs-pad.</p>
+              <p class="food-reviews"><span>Google 4,0/5 (1.595)</span> <span>Tripadvisor 3,5/5 (105)</span></p>
+            </li>
+            <li data-price="2" data-distance="850">
+              <a href="https://www.favelavalthorens.com/" target="_blank" rel="noopener">Favela</a>
+              <p class="food-place">Rue de Gébroulaz</p>
+              <p>Latijns-Amerikaans eten en een feestbar voor later op de avond.</p>
+              <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs 15–29 euro">€€</span><span>ca. 850 m lopen</span></p>
+              <p class="food-reviews"><span>Google 4,6/5 (1.408)</span> <span>Tripadvisor 4,8/5 (473)</span></p>
+            </li>
+            <li data-price="1" data-price-max="2" data-distance="850">
+              <a href="https://www.valthorens.com/restaurant/le-crewzer/" target="_blank" rel="noopener">Le Crewzer</a>
+              <p class="food-place">Rue de Gébroulaz</p>
+              <p>Bierbar met burgers en kip.</p>
+              <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs onder 30 euro">€–€€</span><span>ca. 850 m lopen</span></p>
+              <p class="food-reviews"><span>Google 4,7/5 (148)</span> <span>Tripadvisor 4,7/5 (14)</span></p>
+            </li>
+            <li data-price="1" data-distance="500">
+              <a href="https://reservation.valthorens.com/malaysia-bracelet/pass-d-acces-malaysia-night-club-6-nuits.html" target="_blank" rel="noopener">Le Malaysia</a>
+              <p>Nachtclub aan Rue de Caron met livemuziek en dj’s.</p>
+              <p class="food-meta"><span class="food-price" role="img" aria-label="Reguliere entree onder 15 euro">€</span><span>ca. 500 m lopen</span></p>
+              <p class="food-reviews"><span>Google 2,3/5 (409)</span> <span>Tripadvisor 2,6/5 (87)</span></p>
+            </li>
+            <li data-price="1" data-price-max="2" data-distance="875">
+              <a href="https://www.thefrogvt.com/" target="_blank" rel="noopener">The Frog</a>
+              <p>Britse pub met pubgerechten, sport op scherm en op sommige avonden livemuziek.</p>
+              <p class="food-meta"><span class="food-price" role="img" aria-label="Richtprijs onder 30 euro">€–€€</span><span>ca. 875 m lopen</span></p>
+              <p class="food-reviews"><span>Google 4,7/5 (685)</span> <span>Tripadvisor 4,8/5 (415)</span></p>
+            </li>
           </ul>
         </section>
         <p><a href="https://www.les3vallees.com/fr/news" target="_blank" rel="noopener">Evenementenagenda van Les 3 Vallées ↗</a></p>
@@ -678,9 +925,11 @@ function goodDescent(value){return value&&['open','closed'].includes(value.statu
 function normalizeReport(value,retained=false){if(!value||value.snapshot&&!isPreview||!Array.isArray(value.resorts)||value.resorts.length!==R.length)return null;
   return {...value,resorts:value.resorts.map((x,i)=>{x=x||{};const measurements=[0,1].map(j=>{const m=observation(x,j,i);return m?{...m,retained:retained||Boolean(m.retained)}:null});return {...x,measurements,depth:measurements.map(m=>m?.cm??null),pistes:goodPistes(x.pistes)?{...x.pistes,retained:retained||Boolean(x.pistes.retained)}:null,lifts:goodPistes(x.lifts)?{...x.lifts,retained:retained||Boolean(x.lifts.retained)}:null,snow24h:!retained&&goodSnow24h(x.snow24h)?x.snow24h:null,descent:goodDescent(x.descent)?{...x.descent,retained:retained||Boolean(x.descent.retained)}:null,lastSnowfall:goodSnowfall(x.lastSnowfall)?{...x.lastSnowfall,retained:retained||Boolean(x.lastSnowfall.retained)}:null,forecast:retained?null:x.forecast,fresh:retained?[null,null]:x.fresh};})};
 }
-function keepLocalCounts(fresh, saved) {
+function keepLocalCounts(fresh, saved, dayIsOpen) {
   if (!goodPistes(saved)) return fresh;
   if (!goodPistes(fresh)) return { ...saved, retained: true };
+  if (dayIsOpen && saved.period === 'plan' && fresh.period === 'day' && fresh.source === 'Lumiplan' &&
+      fresh.date === report && fresh.reportedAt && fresh.reportedAt >= (saved.reportedAt ?? '')) return fresh;
   const savedDay = saved.operatingDate ?? saved.date;
   const freshDay = fresh.operatingDate ?? fresh.date;
   const newer = savedDay > freshDay || (savedDay === freshDay && saved.date > fresh.date);
@@ -689,6 +938,8 @@ function keepLocalCounts(fresh, saved) {
 function mergeLocal(next, old) {
   return { ...next, resorts: next.resorts.map((current, i) => {
     const prior = old?.resorts?.[i];
+    const dayIsOpen = [current.pistes, current.lifts].some(counts =>
+      counts?.period === 'day' && counts.date === report && counts.open > 0);
     const measurements = [0, 1].map(slot => {
       const fresh = observation(current, slot, i);
       const saved = observation(prior, slot, i);
@@ -700,7 +951,8 @@ function mergeLocal(next, old) {
       ? { ...prior.lastSnowfall, retained: true } : current.lastSnowfall;
     return {
       ...current, measurements, depth: measurements.map(value => value?.cm ?? null),
-      pistes: keepLocalCounts(current.pistes, prior?.pistes), lifts: keepLocalCounts(current.lifts, prior?.lifts),
+      pistes: keepLocalCounts(current.pistes, prior?.pistes, dayIsOpen),
+      lifts: keepLocalCounts(current.lifts, prior?.lifts, dayIsOpen),
       descent, lastSnowfall,
     };
   }) };
@@ -721,8 +973,8 @@ function setup(){ $('target').min=report;$('target').max=report>end?report:end;$
 const pisteColours = [['green','Groen'], ['blue','Blauw'], ['red','Rood'], ['black','Zwart']];
 function operationDayLabel(counts) {
   const operatingDate = counts.operatingDate ?? counts.date;
+  if (counts.period === 'plan' && [report, dateOffset(report, 1)].includes(operatingDate)) return 'Morgen gepland';
   if (operatingDate === report) return 'Vandaag';
-  if (counts.period === 'plan' && operatingDate === dateOffset(report, 1)) return 'Morgen gepland';
   return 'Laatst bekend · ' + dateText(operatingDate);
 }
 function pisteGroups(p) {
@@ -1053,35 +1305,75 @@ async function refresh(){if(loading)return;loading=true;$('status').textContent=
 const dashboardTabs = ['snow', 'food'];
 const defaultVillageSort = 'category:name';
 const villageNames = new Intl.Collator('nl-NL', { sensitivity: 'base', numeric: true });
-let villageEntries;
+const villageByName = (a, b) => villageNames.compare(a.name, b.name);
+const villageByDistance = (a, b) => a.distance - b.distance || villageByName(a, b);
+const villageComparators = {
+  name: villageByName,
+  distance: villageByDistance,
+  'price-low': (a, b) => a.price - b.price || villageByDistance(a, b),
+  'price-high': (a, b) => b.maxPrice - a.maxPrice || villageByDistance(a, b),
+};
+let villageGroups;
+function getVillageGroups() {
+  return villageGroups ??= Array.from($('panel-food').querySelectorAll('[data-village-list]'), list => {
+    const controls = list.previousElementSibling;
+    return {
+      list, controls,
+      select: controls.querySelector('[data-food-group-order]'),
+      reset: controls.querySelector('[data-food-group-reset]'),
+      entries: Array.from(list.querySelectorAll('li[data-price][data-distance]'), item => ({
+        item, name: item.querySelector('a').textContent.trim(),
+        price: Number(item.dataset.price), maxPrice: Number(item.dataset.priceMax ?? item.dataset.price),
+        distance: Number(item.dataset.distance),
+      })),
+    };
+  });
+}
+function sortVillageGroup(group, order) {
+  const sorted = [...group.entries].sort(villageComparators[order]);
+  group.list.append(...sorted.map(entry => entry.item));
+  group.select.value = order;
+  group.reset.disabled = order === 'name';
+}
+function syncVillageSort() {
+  const groups = getVillageGroups();
+  const order = groups[0].select.value;
+  const shared = groups.every(group => group.select.value === order);
+  $('village-sort').value = shared ? 'category:' + order : 'custom';
+  $('village-reset').disabled = shared && order === 'name';
+}
 function sortVillagePlaces() {
   const sort = $('village-sort').value || defaultVillageSort;
+  if (sort === 'custom') return;
   const [scope, order] = sort.split(':');
   const showTogether = scope === 'all';
+  const groups = getVillageGroups();
   const list = $('village-sorted');
-  villageEntries ??= Array.from($('panel-food').querySelectorAll('li[data-price]'), item => ({
-    item, group: item.parentElement, name: item.querySelector('a').textContent.trim(),
-    price: Number(item.dataset.price), distance: Number(item.dataset.distance),
-  }));
-  const byName = (a, b) => villageNames.compare(a.name, b.name);
-  const byDistance = (a, b) => a.distance - b.distance || byName(a, b);
-  const compare = {
-    name: byName,
-    distance: byDistance,
-    'price-low': (a, b) => a.price - b.price || byDistance(a, b),
-    'price-high': (a, b) => b.price - a.price || byDistance(a, b),
-  }[order];
-  const sorted = [...villageEntries].sort(compare);
   $('village-groups').hidden = showTogether;
   $('village-reset').disabled = sort === defaultVillageSort;
   list.hidden = !showTogether;
+  for (const group of groups) group.controls.hidden = showTogether;
   if (showTogether) {
+    const sorted = groups.flatMap(group => group.entries).sort(villageComparators[order]);
     list.replaceChildren(...sorted.map(entry => entry.item));
   } else {
-    for (const { item, group } of sorted) group.append(item);
+    for (const group of groups) sortVillageGroup(group, order);
   }
 }
 $('village-sort').addEventListener('change', sortVillagePlaces);
+$('panel-food').addEventListener('change', event => {
+  if (!event.target.matches('[data-food-group-order]')) return;
+  const group = getVillageGroups().find(candidate => candidate.select === event.target);
+  sortVillageGroup(group, group.select.value);
+  syncVillageSort();
+});
+$('panel-food').addEventListener('click', event => {
+  if (!event.target.matches('[data-food-group-reset]')) return;
+  const group = getVillageGroups().find(candidate => candidate.reset === event.target);
+  sortVillageGroup(group, 'name');
+  syncVillageSort();
+  group.select.focus();
+});
 $('village-reset').onclick = () => {
   $('village-sort').value = defaultVillageSort;
   sortVillagePlaces();
@@ -1112,7 +1404,7 @@ $('resorts').addEventListener('click',event=>{
 });
 ['target','hist','orange','red'].forEach(id=>$(id).addEventListener('change',show));$('reset').onclick=()=>{$('target').value=defaultDate();show()};$('refresh').onclick=refresh;$('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Link gekopieerd'}}catch{prompt('Kopieer deze link',location.href)}};
 if(isPreview){$('status').textContent='Lokale demonstratie · 4 december 2026 · publiceer de Worker voor live gegevens.'}else refresh();
-setInterval(()=>{const now=iso();if(!isPreview&&now!==report){report=now;setup()}if(!isPreview)refresh()},30*60*1000);
+setInterval(()=>{const now=iso();if(!isPreview&&now!==report){report=now;setup()}if(!isPreview)refresh()},5*60*1000);
 $('connections').addEventListener('toggle', () => { if ($('connections').open) loadConnections(); });
 setInterval(() => { if ($('connections').open) loadConnections(); }, 2 * 60 * 1000);
 </script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "dad22e4923274ec2b9f8192950dab283"}'></script><!-- End Cloudflare Web Analytics -->
