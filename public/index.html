@@ -504,15 +504,24 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
 .history-values small{display:block;font-size:var(--text-support);color:var(--subtle)}
 @media(max-width:560px){
   .card{border-radius:0}
-  header{padding:18px 14px}
+  header{min-height:0;padding:8px 14px 10px}
+  header h1{margin:2px 0 5px;line-height:1.04}
+  header p{line-height:1.3}
   header::before{background:linear-gradient(90deg,#081c2ff5,#081c2fa6 47%,#081c2f22)}
   .hero-photo{object-position:63% 55%}
   .map-links{column-gap:12px}
   .content{padding-inline:12px}
   .dashboard-tabs{padding-inline:6px}
   .dashboard-tabs button{padding-inline:8px}
-  .piste-badge{margin-inline-start:0}
-  .resort-title h2{margin-inline-end:auto}
+  .resort-toggle{min-height:44px}
+  .piste-badge{width:100%;margin-inline-start:0}
+  .resort-title:has(.resort-toggle[aria-expanded="false"]) .piste-badge{
+    width:max-content;
+    max-width:100%;
+    margin-inline-start:auto;
+  }
+  .resort-title:has(.resort-toggle[aria-expanded="false"]) .piste-summary{display:grid;justify-items:end;gap:0}
+  .resort-title:has(.resort-toggle[aria-expanded="false"]) .piste-levels{display:none}
   .pair{column-gap:12px}
   .numbers{gap:0 6px}
   .historical-values{gap:2px 7px}
