@@ -7,7 +7,8 @@ test('frontend keeps the overview simple and preserves valid observations throug
   const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
   const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const nodes=new Map();
-  function node(id){if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',value:'',checked:true,hidden:false,addEventListener(){},setAttribute(name,value){this[name]=value}});return nodes.get(id)}
+  const checkedInputs = new Set([...html.matchAll(/<input id="([^"]+)" type="checkbox" checked\b/g)].map(match => match[1]));
+  function node(id){if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',value:'',checked:checkedInputs.has(id),hidden:false,addEventListener(){},setAttribute(name,value){this[name]=value}});return nodes.get(id)}
   class FixedDate extends Date {constructor(...args){super(...(args.length?args:['2026-12-04T13:00:00Z']))}static now(){return new Date('2026-12-04T13:00:00Z').getTime()}}
   let rejectFetch=true;
   const ctx=vm.createContext({document:{getElementById:node,title:'PAL Ski 2027'},location:{protocol:'https:',href:'https://pal-ski-2027.hound83.workers.dev/'},localStorage:{getItem(){return null},setItem(){throw Error('Storage disabled')}},navigator:{},setInterval(){},URL,Intl,Date:FixedDate,console,fetch:async()=>{if(rejectFetch)throw Error('offline');return {ok:true,json:async()=>fixture}}});
@@ -65,7 +66,8 @@ test('frontend keeps the overview simple and preserves valid observations throug
   node('forecast-toggle-val-thorens').onclick();
   assert.equal(node('forecast-daily').hidden,true);
   assert.match(meribel,/<div class="resort-title">\s*<h2>[\s\S]*?<\/h2>\s*<div class="piste-badge"[\s\S]*?<div class="pair">/);
-  assert.match(meribel,/<dl class="historical-values"[^>]*>[\s\S]*?<dt>Gem\. vandaag<\/dt>[\s\S]*?<dt>Gem\. 31 mrt\.?<\/dt>[\s\S]*?<dt>Projectie<\/dt>/);
+  assert.match(meribel,/<dl class="historical-values"[^>]*>[\s\S]*?<dt>Gem\. vandaag<\/dt>[\s\S]*?<dt>Projectie<\/dt>/);
+  assert.doesNotMatch(node('resorts').innerHTML,/class="mark orange"|<dt>Gem\. 31 mrt\.?<\/dt>/,'The March average starts hidden');
   assert.match(html,/<div id="resorts"><\/div>\s*<div class="projection-settings">[\s\S]*?id="target"/);
   assert.doesNotMatch(html,/Geen lawineadvies|onvergelijkbare|Geen bevestigde historische/);
   assert.equal((node('resorts').innerHTML.match(/id="details-[^"]+" hidden/g)||[]).length,4,'All villages initially collapsed');
@@ -165,6 +167,11 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.ok(Math.abs(barWidths()[1] - 140 / 230 * 100) < 0.001);
   assert.ok(Math.abs(barWidths()[4] - 49 / 150 * 100) < 0.001);
   const widths=barWidths();
+  node('orange').checked=true;
+  vm.runInContext('show()',ctx);
+  assert.match(node('resorts').innerHTML,/class="mark orange"/);
+  assert.match(node('resorts').innerHTML,/<dt>Gem\. 31 mrt\.?<\/dt>/);
+  assert.deepEqual(barWidths(),widths,'Showing the March average keeps the shared scale');
   node('red').checked=false;
   vm.runInContext('show()',ctx);
   assert.equal(node('scale-dal').textContent,'DAL · 0–150 cm');

@@ -87,8 +87,8 @@ header h1{font-size:clamp(28px,5vw,36px);letter-spacing:-1.3px}
   color:var(--subtle);
   font-size:var(--text-support);
 }
-.depth-key .swatch{width:15px;height:7px;background:#63bce0}
-.depth-key .swatch.top{background:#2461a7}
+.depth-key .swatch{width:15px;height:7px;background:#79b9d5}
+.depth-key .swatch.top{background:#6697d5}
 .legend{
   display:flex;
   flex-wrap:wrap;
@@ -96,7 +96,32 @@ header h1{font-size:clamp(28px,5vw,36px);letter-spacing:-1.3px}
   color:var(--subtle);
 }
 .legend label{display:flex;align-items:center;gap:6px;min-height:40px}
-.legend input{margin:0}
+.legend input[type="checkbox"]{
+  appearance:none;
+  display:grid;
+  place-content:center;
+  flex:0 0 16px;
+  width:16px;
+  height:16px;
+  margin:0;
+  border:1px solid light-dark(#6088a4,#79a8c9);
+  border-radius:4px;
+  background:light-dark(#deebf5,#1e3549);
+  color:light-dark(#275d81,#a6d9f1);
+}
+.legend input[type="checkbox"]:checked::before{
+  content:"";
+  width:4px;
+  height:7px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:translateY(-1px) rotate(45deg);
+}
+.legend input[type="checkbox"]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(forced-colors:active){
+  .legend input[type="checkbox"]{appearance:auto}
+  .legend input[type="checkbox"]:checked::before{content:none}
+}
 footer{margin-top:8px}
 @media(max-width:560px){
 main{margin:0;padding:0}.card{border-radius:0;border:0}
@@ -304,56 +329,57 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .historical-values{
   display:grid;
   grid-auto-flow:column;
-  grid-auto-columns:minmax(0,max-content);
+  grid-auto-columns:minmax(0,1fr);
   gap:2px 12px;
-  justify-self:start;
-  max-width:100%;
   margin:8px 0 0;
-  padding:6px 9px;
-  border-radius:4px;
-  background:var(--snow);
   font-variant-numeric:tabular-nums;
 }
 .snow-comparison{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:0}
 .snow-comparison dt{color:var(--subtle);font-size:var(--text-support);line-height:1.2}
-.snow-comparison dd{margin:0;font-size:var(--text-base)}
-.snow-comparison dt::before{
-  content:"";
-  display:inline-block;
-  width:3px;
-  height:8px;
-  margin-inline-end:4px;
-  background:var(--comparison-mark);
-}
-.snow-comparison[data-marker="yellow"]{--comparison-mark:#d4a000}
-.snow-comparison[data-marker="orange"]{--comparison-mark:#f97316}
-.snow-comparison[data-marker="red"]{--comparison-mark:#dc2626}
+.snow-comparison dd{margin:0;color:var(--comparison-mark);font-size:var(--text-base);font-weight:var(--weight-emphasis)}
+.mark.yellow,.snow-reference-mark.yellow,.snow-comparison[data-marker="yellow"]{--comparison-mark:light-dark(#886200,#ffda72)}
+.mark.orange,.snow-reference-mark.orange,.snow-comparison[data-marker="orange"]{--comparison-mark:light-dark(#a0470b,#ff9a54)}
+.mark.red,.snow-reference-mark.red,.snow-comparison[data-marker="red"]{--comparison-mark:light-dark(#aa2945,#ff798b)}
 .snow-comparison-muted dd{color:var(--subtle)}
-.snow-comparison-muted dt::before{opacity:.5}
-.bar,.fill{border-radius:0;box-shadow:none}
-.bar{height:8px;background:var(--snow)}
-.fill{background:#63bce0}
-.top .fill{background:#2461a7}
-.mark{width:2px;top:-3px;bottom:-3px}
-.mark.orange::before,.mark.red::after{left:-2px;width:6px;height:2px}
+.bar{
+  height:30px;
+  overflow:hidden;
+  border-radius:12px;
+  background:linear-gradient(light-dark(#d5e1ed,#1b2c3d),light-dark(#e1eaf2,#22374b));
+  box-shadow:inset 0 1px 3px light-dark(#163e6026,#0f18237a),0 1px 0 light-dark(#fff9,#31485b80);
+}
+.fill{
+  --ice-bright:#9bd5ea;
+  --ice-middle:#79b9d5;
+  --ice-deep:#5da0c0;
+}
+.top .fill{--ice-bright:#86afe8;--ice-middle:#6697d5;--ice-deep:#4877b8}
+.fill,.top .fill{
+  border-radius:inherit;
+  background:linear-gradient(180deg,#eaf8ff2b,transparent 45%,#112c471a),
+    linear-gradient(108deg,var(--ice-bright),var(--ice-middle) 40%,var(--ice-deep));
+  box-shadow:inset 0 1px 0 #e7faff60,inset 0 -1px 0 #16385945;
+}
+.mark{
+  width:5px;
+  top:4px;
+  bottom:4px;
+  transform:translateX(-50%);
+  border-radius:2px;
+  background:var(--comparison-mark);
+  box-shadow:0 0 0 1px light-dark(#f2f7fc,#111f2c);
+}
+.mark.red{top:2px;bottom:2px}
+.mark.orange::before,.mark.red::after{content:none}
 .snow-reference-mark,.legend .snow-reference-mark{
-  position:relative;
   display:inline-block;
-  flex:0 0 2px;
-  width:2px;
+  flex:0 0 4px;
+  width:4px;
   height:12px;
   margin-inline:2px;
+  border-radius:2px;
+  background:var(--comparison-mark);
 }
-.snow-reference-mark.orange::before,.snow-reference-mark.red::after{
-  content:"";
-  position:absolute;
-  left:-2px;
-  width:6px;
-  height:2px;
-  background:inherit;
-}
-.snow-reference-mark.orange::before{top:0}
-.snow-reference-mark.red::after{bottom:0}
 .forecast h3{font-size:var(--text-base);font-weight:var(--weight-emphasis)}
 .status,.small,small,.measurement-note,.resort-extra,.piste-badge,footer details,
 .controls input,.controls button,.legend{font-size:var(--text-support)}
@@ -508,7 +534,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .bulletin-links{column-gap:12px}
   .resort-title{column-gap:7px}
   .resort-title h2{font-size:clamp(18px,4.7vw,22px)}
-  .historical-values{gap:2px 7px;padding:5px 6px}
+  .historical-values{gap:2px 7px}
   .snow-comparison dt{font-size:12px}
   .snow-comparison dd{font-size:var(--text-support)}
   #resorts .resort:has(.resort-toggle[aria-expanded="true"])::before{left:-7px}
@@ -586,7 +612,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
           </div>
           <div class="legend">
             <label><input id="hist" type="checkbox" checked aria-describedby="history-note"><i class="snow-reference-mark yellow" aria-hidden="true"></i><span>Gemiddeld rond vandaag</span></label>
-            <label><input id="orange" type="checkbox" checked aria-describedby="history-note"><i class="snow-reference-mark orange" aria-hidden="true"></i><span>Gemiddeld rond <span id="olabel"></span></span></label>
+            <label><input id="orange" type="checkbox" aria-describedby="history-note"><i class="snow-reference-mark orange" aria-hidden="true"></i><span>Gemiddeld rond <span id="olabel"></span></span></label>
             <label><input id="red" type="checkbox" checked><i class="snow-reference-mark red" aria-hidden="true"></i><span>Projectie <span id="rlabel"></span></span></label>
           </div>
         </div>
@@ -1677,6 +1703,7 @@ function renderSnowBar(values, measurement, scale, slot, resortIndex, current, p
     { value: targetHistory, input: 'orange', colour: 'orange', label: 'Gem. ' + comparisonDate },
     { value: projection, input: 'red', colour: 'red', label: 'Projectie' },
   ].slice(0, comparisonDate ? 3 : 1)
+    .filter(reference => reference.input !== 'orange' || $('orange').checked)
     .map(reference => ({ ...reference, marked: $(reference.input).checked }));
   return `<div class="${slot ? 'top' : ''}">
     <div class="alt"><b>${slot ? 'TOP' : 'DAL'}</b>${altitude ? ' · ' + escapeHtml(altitude) : ''}</div>
