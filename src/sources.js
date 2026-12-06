@@ -368,6 +368,26 @@ function lumiplanRows(inventory) {
   });
 }
 
+function operationHours(row) {
+  const hours = cleanHtml(divSections(row, 'heure')[0] ?? '');
+  const times = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-–]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hours);
+  return times && times[1] < times[2] ? [times[1], times[2]] : null;
+}
+
+function pisteWindow(rows) {
+  // Village transport can run late, and the live feed can leave an "open"
+  // icon on pistes after their published closing time.
+  const pistes = rows.filter(({ type, state }) => type?.startsWith('DOWNHILL_SKIING_') && state && state !== 'out_period');
+  const timed = pistes.map(({ row, state }) => ({ state, hours: operationHours(row) }));
+  if (timed.some(({ state, hours }) => state === 'opened' && !hours)) return null;
+  const schedules = timed.flatMap(({ hours }) => hours ? [hours] : []);
+  if (!schedules.length) return null;
+  return {
+    start: schedules.map(([start]) => start).sort()[0],
+    end: schedules.map(([, end]) => end).sort().at(-1),
+  };
+}
+
 function operationPeriod({ time, eveningMarker }, rows) {
   const alpine = rows.filter(({ type }) => LIFT_TYPES.has(type) || type?.startsWith('DOWNHILL_SKIING_'));
   const operations = alpine.length ? alpine : rows.filter(({ type }) => type === 'LINK');
@@ -376,9 +396,8 @@ function operationPeriod({ time, eveningMarker }, rows) {
   if (alpine.some(({ state }) => state === 'opened')) return 'day';
   const schedules = operations.flatMap(({ row, state }) => {
     if (!state || state === 'out_period') return [];
-    const hours = cleanHtml(divSections(row, 'heure')[0] ?? '');
-    const times = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*[-–]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hours);
-    return times && times[1] < times[2] ? [[times[1], times[2]]] : [];
+    const hours = operationHours(row);
+    return hours ? [hours] : [];
   });
   const beforeOpening = schedules.length ? schedules.every(([start]) => time < start) : eveningMarker && time < '08:00';
   const afterClosing = schedules.length ? schedules.every(([, end]) => time >= end) : time >= '17:00';
@@ -387,17 +406,25 @@ function operationPeriod({ time, eveningMarker }, rows) {
   return beforeOpening || afterClosing ? null : 'day';
 }
 
-export function parseLumiplan(html, resort, now = new Date()) {
+export function parseLumiplan(html, resort, now = new Date(), { evening = false } = {}) {
   const result = emptyResult(resort);
   const bulletin = lumiplanBulletin(html, resort, now);
   if (!bulletin) return result;
-  const { document, date, reportedAt } = bulletin;
-  if (resort.slug === 'meribel') readMeribelSnow(document, resort, date, now, result);
+  const { document, date, time, reportedAt, eveningMarker } = bulletin;
+  if (!evening && resort.slug === 'meribel') readMeribelSnow(document, resort, date, now, result);
   const inventory = divSections(document, 'bloc_pistes_remontees');
   if (inventory.length !== 1) return result;
   const rows = lumiplanRows(inventory[0]);
-  const period = operationPeriod(bulletin, rows);
-  if (!period) return result;
+  const skiHours = pisteWindow(rows);
+  const skiDayEnded = skiHours && now.getTime() >= Date.parse(parisTimestamp(date, skiHours.end));
+  if (skiDayEnded && date === parisDate(now)) result.pisteDayEnded = true;
+  if (evening) {
+    const forecast = spanTexts(document, 'intro_maj_nuit').some(text => /\bprevisions? d['’]ouvertures?\b/.test(normalized(text)));
+    if (!eveningMarker || !forecast || !skiDayEnded || time < skiHours.end) return result;
+  } else if (skiHours ? time < skiHours.start || time >= skiHours.end : operationPeriod(bulletin, rows) !== 'day') {
+    return result;
+  }
+  const period = evening ? 'plan' : 'day';
   const operatingDate = period === 'plan' ? nextDate(date) : date;
   const records = { pistes: new Map(), lifts: new Map() };
   const malformed = new Set();
@@ -552,6 +579,16 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
     result.measurements[slot] === official.measurements[slot] ? value : null);
   result.pistes = operations.pistes;
   result.lifts = operations.lifts;
+  if (operations.pisteDayEnded) {
+    result.pisteDayEnded = true;
+    const eveningUrl = resort.operationsUrl.replace('isSoir=false', 'isSoir=true');
+    const evening = await fetchPayload(fetchFn, eveningUrl, 'html').catch(() => null);
+    if (evening !== null) {
+      const plan = parseLumiplan(evening, resort, now, { evening: true });
+      if (plan.pistes?.date === today) result.pistes = plan.pistes;
+      if (plan.lifts?.date === today) result.lifts = plan.lifts;
+    }
+  }
   result.snow24h = official.snow24h;
   result.lastSnowfall = official.lastSnowfall ?? operations.lastSnowfall;
   result.forecast = responses[2].status === 'fulfilled' ? forecastFrom(responses[2].value, now) : null;

@@ -304,9 +304,9 @@ test('scheduled summary totals and non-alpine activities do not become open pist
 test('the published evening phase counts scheduled piste colours and lifts for the next ski day', () => {
   const night = operations().replace(
     '<span class="intro_maj">Mis à jour le 04/12/2026 à 14:42</span>',
-    '<div class="maj_soir"><span class="intro_maj">Mis à jour le 04/12/2026 à 18:27</span></div>',
-  ).replaceAll('lp_runway_trail_opened.svg', 'lp_runway_trail_scheduled.svg');
-  const report = parseLumiplan(night, RESORTS[0], new Date('2026-12-04T18:30:00Z'));
+    '<div class="maj_soir"><span class="intro_maj">Mis à jour le 04/12/2026 à 18:27</span><span class="intro_maj_nuit">Prévisions d\'ouvertures pour 10h</span></div>',
+  ).replaceAll(/(<span class="nom">[^<]*<\/span>)/g, '$1<div class="heure"><span>09:00</span> - <span>16:45</span></div>');
+  const report = parseLumiplan(night, RESORTS[0], new Date('2026-12-04T18:30:00Z'), { evening: true });
   assert.deepEqual([report.pistes.open, report.pistes.total, report.lifts.open, report.lifts.total], [59, 84, 23, 29]);
   assert.equal(report.pistes.date, '2026-12-04');
   assert.equal(report.pistes.operatingDate, '2026-12-05');
@@ -334,6 +334,33 @@ test('Lumiplan evening markup does not turn live openings or a morning schedule 
   const morning = parseLumiplan(before, RESORTS[0], new Date('2026-12-04T07:00:00Z'));
   assert.equal(morning.pistes, null);
   assert.equal(morning.lifts, null);
+});
+
+test('after the final piste hours, use the separate evening forecast despite old open flags and a lift running late', async () => {
+  const resort = RESORTS[2];
+  const day = operations(resort.slug).replace(
+    /<span class="intro_maj">[^<]*<\/span>/,
+    '<div class="maj_soir"><span class="intro_maj">Mis à jour le 04/12/2026 à 17:20</span></div>',
+  ).replaceAll(/(<span class="nom">[^<]*<\/span>)/g, '$1<div class="heure">09:00 - 17:00</div>')
+    .replace('09:00 - 17:00', '07:30 - 23:30')
+    .replace(/(DOWNHILL_SKIING_[^\n]*?lp_runway_trail_)scheduled\.svg/, '$1opened.svg');
+  const evening = day.replace('à 17:20</span>', "à 17:20</span><span class=\"intro_maj_nuit\">Prévisions d'ouvertures pour 10h</span>")
+    .replaceAll('lp_runway_trail_scheduled.svg', 'lp_runway_trail_opened.svg');
+  const now = new Date('2026-12-04T16:30:00Z');
+  const eveningUrl = resort.operationsUrl.replace('isSoir=false', 'isSoir=true');
+  const load = eveningHtml => collectResort(resort, { now, fetchFn: url =>
+    url === eveningUrl ? new Response(eveningHtml) : fetcher(resort, official(resort.slug), day)(url),
+  });
+  const planned = await load(evening);
+  assert.equal(planned.pisteDayEnded, true);
+  assert.equal(planned.pistes.period, 'plan');
+  assert.equal(planned.pistes.operatingDate, '2026-12-05');
+  assert.equal(planned.pistes.sourceUrl, eveningUrl);
+  assert.ok(planned.pistes.open > 0);
+  assert.equal(planned.lifts.period, 'plan');
+  const unconfirmed = await load(day);
+  assert.equal(unconfirmed.pisteDayEnded, true);
+  assert.equal(unconfirmed.pistes, null);
 });
 
 test('an all-closed live inventory after its final operating time does not erase the day count', () => {
