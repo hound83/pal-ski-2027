@@ -42,6 +42,8 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.doesNotMatch(recent,/Dal · 62 cm/,'Archive history only fills missing measurements');
   assert.match(recent,/history-bar [^"]*reference[^"]*"[^>]+title="[^"]*Historisch gemiddelde/);
   assert.equal((recent.match(/class="history-day[ "]/g)||[]).length,14);
+  assert.doesNotMatch(recent,/<details/,'The graph no longer repeats the daily data in a visible list');
+  assert.match(recent,/<div class="snow-visually-hidden">\s*<table aria-label="Sneeuwhoogtes per dag"/);
   assert.doesNotMatch(recent,/visibility:hidden/,'Initial gaps are filled across the 14-day view');
   const nextDay=vm.runInContext("report='2026-12-05'; const nextHistory=historyDetails(data.resorts[0],0); report='2026-12-04'; nextHistory",ctx);
   assert.match(nextDay,/5 december<\/td><td>—<\/td><td>—<\/td>/,'Starting data must not fill future gaps');
@@ -90,7 +92,8 @@ test('frontend keeps the overview simple and preserves valid observations throug
   await vm.runInContext('refresh()',ctx);
   assert.match(node('resorts').innerHTML,/title="5 cm meer dan gisteren"/);
   assert.match(node('resorts').innerHTML,/title="5 cm minder dan gisteren"/);
-  assert.match(node('resorts').innerHTML,/<dt>Liften<\/dt><dd><span class="count-ratio" style="--count-digits:2"><span>0<\/span><span class="count-separator"> van <\/span><span>43<\/span><\/span> open/);
+  assert.match(node('resorts').innerHTML,/<dt>Pistes<\/dt><dd>0 van 72 open/);
+  assert.match(node('resorts').innerHTML,/<dt>Liften<\/dt><dd>0 van 43 open/);
   assert.match(node('resorts').innerHTML,/<dt>Dalafdaling<\/dt><dd>Gesloten/);
   for (const slug of ['val-thorens','les-menuires','meribel','courchevel']) {
     assert.match(node('resorts').innerHTML,new RegExp('https://www\\.les3vallees\\.com/en/live/webcams/'+slug));
@@ -167,10 +170,9 @@ test('frontend keeps the overview simple and preserves valid observations throug
       green: { open: 1, total: green }, blue: { open: 0, total: 25 },
       red: { open: 0, total: 12 }, black: { open: 0, total: 8 },
     } },
-    lifts: { date: fixture.date, open: 1, total: 9 },
   }));
   const digits=vm.runInContext('operationDigits(catalogue)',ctx);
-  assert.deepEqual({...digits},{pistes:3,lifts:1,green:3,blue:2,red:2,black:1});
+  assert.deepEqual({...digits},{pistes:3,green:3,blue:2,red:2,black:1});
   assert.equal(vm.runInContext('operationDigits([...catalogue.slice(0,3), {}]).green',ctx),2);
   assert.equal(node('scale-dal').textContent,'DAL · 0–150 cm');
   assert.equal(node('scale-top').textContent,'TOP · 0–230 cm');
