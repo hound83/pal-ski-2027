@@ -124,7 +124,7 @@ button.primary{background:#176381;color:#fff}
 
 /* Compact conditions with expandable village details. */
 .resort{cursor:pointer}
-.resort-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.resort-title{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
 .resort-title h2{margin:0;min-width:0}
 .resort-title h2:before{display:none}
 .resort-toggle{display:flex;align-items:center;gap:7px;border:0;background:none;color:inherit;padding:0;text-align:left;font:inherit;font-weight:750;letter-spacing:inherit}
@@ -254,10 +254,9 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .resort-toggle{font-weight:inherit}
 .pair{grid-template-rows:repeat(5,auto);row-gap:0}
 .pair>div{display:grid;grid-row:1 / span 5;grid-template-rows:subgrid}
-.piste-badge,.piste-summary,.piste-levels{display:flex;align-items:baseline;flex-wrap:wrap}
-.piste-badge{gap:4px 14px;margin-top:10px;color:var(--subtle)}
-.piste-summary{gap:2px 6px}
-.piste-period{inline-size:clamp(7.7rem,26vw,8.5rem)}
+.piste-badge{display:grid;gap:3px;width:min(100%,16rem);margin-inline-start:auto;color:var(--subtle)}
+.piste-summary,.piste-levels{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.piste-summary{gap:2px 8px}
 .piste-count{white-space:nowrap}
 .piste-count .count-ratio{color:light-dark(#152e43,#dce8f4);font-weight:var(--weight-emphasis)}
 .piste-levels{gap:4px 12px}
@@ -474,6 +473,8 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .hero-photo{object-position:63% 55%}
   .bulletin-bar{padding:0 12px}
   .bulletin-links{column-gap:12px}
+  .resort-title{flex-direction:column;align-items:flex-start}
+  .piste-badge{margin-inline-start:0}
   #resorts .resort:has(.resort-toggle[aria-expanded="true"])::before{left:-7px}
   .status{flex-basis:8rem}
   .controls{column-gap:7px}
@@ -535,6 +536,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             <button type="button" id="share">Delen</button>
           </div>
         </div>
+        <div id="resorts"></div>
         <div class="projection-settings">
           <div class="controls">
             <label for="target">Projectiedatum</label>
@@ -548,7 +550,6 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             <label><input id="red" type="checkbox" checked><i class="snow-reference-mark red" aria-hidden="true"></i><span>Projectie <span id="rlabel"></span></span></label>
           </div>
         </div>
-        <div id="resorts"></div>
         <details id="connections" class="connections">
           <summary>Dalverbindingen</summary>
           <div class="connections-body">
@@ -1674,10 +1675,10 @@ function show() {
     return `<section class="resort" data-resort="${resort.slug}">
       <div class="resort-title">
         <h2><button class="resort-toggle" id="toggle-${resort.slug}" aria-expanded="${opened}" aria-controls="details-${resort.slug}" title="Extra informatie over ${resort.name}">${resort.name}</button></h2>
+        ${pisteBadge(current.pistes, digits)}
       </div>
       <div class="pair">${levels.map(slot => renderSnowBar(values[i][slot], measurements[i][slot],
         scales[slot], slot, i, current, previousResort, showProjection)).join('')}</div>
-      ${pisteBadge(current.pistes, digits)}
       <div class="resort-extra" id="details-${resort.slug}"${opened ? '' : ' hidden'}>${resortDetails(current,i,digits)}${historyDetails(current,i)}</div>
     </section>`;
   }).join('');

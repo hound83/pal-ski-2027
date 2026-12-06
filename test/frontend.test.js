@@ -64,7 +64,8 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(node('forecast-daily').innerHTML,/<tr><td>5 december<\/td><td>8<\/td><td>40<\/td><\/tr>/);
   node('forecast-toggle-val-thorens').onclick();
   assert.equal(node('forecast-daily').hidden,true);
-  assert.match(meribel,/<div class="pair">[\s\S]*?class="historical-values"[\s\S]*?class="piste-badge"[\s\S]*?class="resort-extra"/);
+  assert.match(meribel,/<div class="resort-title">\s*<h2>[\s\S]*?<\/h2>\s*<div class="piste-badge"[\s\S]*?<div class="pair">/);
+  assert.match(html,/<div id="resorts"><\/div>\s*<div class="projection-settings">[\s\S]*?id="target"/);
   assert.doesNotMatch(html,/Geen lawineadvies|onvergelijkbare|Geen bevestigde historische/);
   assert.equal((node('resorts').innerHTML.match(/id="details-[^"]+" hidden/g)||[]).length,4,'All villages initially collapsed');
   fixture.resorts[2].previousMeasurements=[mottaret(15,'2026-12-03'),backup(150,'2026-12-03')];
