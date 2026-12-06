@@ -65,6 +65,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   node('forecast-toggle-val-thorens').onclick();
   assert.equal(node('forecast-daily').hidden,true);
   assert.match(meribel,/<div class="resort-title">\s*<h2>[\s\S]*?<\/h2>\s*<div class="piste-badge"[\s\S]*?<div class="pair">/);
+  assert.match(meribel,/<dl class="historical-values"[^>]*>[\s\S]*?<dt>Gem\. vandaag<\/dt>[\s\S]*?<dt>Gem\. 31 mrt\.?<\/dt>[\s\S]*?<dt>Projectie<\/dt>/);
   assert.match(html,/<div id="resorts"><\/div>\s*<div class="projection-settings">[\s\S]*?id="target"/);
   assert.doesNotMatch(html,/Geen lawineadvies|onvergelijkbare|Geen bevestigde historische/);
   assert.equal((node('resorts').innerHTML.match(/id="details-[^"]+" hidden/g)||[]).length,4,'All villages initially collapsed');
@@ -140,6 +141,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   ctx.eveningPistes={open:63,total:84,date:'2026-12-04',operatingDate:'2026-12-05',period:'plan',source:'Lumiplan',
     byColour:{green:{open:11,total:12},blue:{open:29,total:35},red:{open:20,total:29},black:{open:3,total:8}}};
   const badge=vm.runInContext('pisteBadge(eveningPistes,operationDigits(data.resorts))',ctx);
+  assert.match(badge,/class="piste-badge" data-available/);
   assert.match(badge,/Morgen gepland[\s\S]*aria-label="63 van 84 pistes gepland"/);
   assert.match(badge,/Groen: 11 van 12/);
   assert.match(badge,/Zwart: 3 van 8/);
@@ -169,9 +171,10 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(node('scale-top').textContent,'TOP · 0–230 cm');
   assert.deepEqual(barWidths(),widths,'Toggling a marker keeps the scale and fills fixed');
   assert.doesNotMatch(node('resorts').innerHTML,/class="mark red"/);
-  assert.match(node('resorts').innerHTML,/class="snow-comparison-muted"[\s\S]*?Projectie: <\/span>145<\/span>/,'Toggling a marker keeps the corresponding number visible');
+  assert.match(node('resorts').innerHTML,/class="snow-comparison snow-comparison-muted" data-marker="red"><dt>Projectie<\/dt><dd>145<span/,'Toggling a marker keeps the corresponding labelled number visible');
   node('target').value='2026-12-20';
   vm.runInContext('show()',ctx);
+  assert.match(node('resorts').innerHTML,/<dt>Gem\. 20 dec\.?<\/dt>/);
   assert.notEqual(node('scale-dal').textContent,'DAL · 0–150 cm');
   assert.notEqual(node('scale-top').textContent,'TOP · 0–230 cm');
   const closedLink = {status:'closed',opensAt:'09:10',closesAt:'16:35'};

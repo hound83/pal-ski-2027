@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
 /* V2: compact alpine trip dashboard */
 :root{--surface:#fff;--snow:#f4f9fd;--rule:#dce8f1;--subtle:#557288;--ridge:#167c9f}
 body{background:radial-gradient(ellipse at 50% 0%,#c9e6f4 0%,#e8f1f8 42%,#f2f6fa 100%)}
-main{max-width:820px;margin:18px auto;padding:0 12px}
+main{max-width:1260px;margin:18px auto;padding:0 clamp(12px,2.5vw,28px)}
 .card{border-radius:22px;border-color:#d6e5ef;box-shadow:0 16px 48px #123b571c}
 header{padding:21px 24px 20px;border-bottom:3px solid #a6dff0}
 header h1{font-size:clamp(28px,5vw,36px);letter-spacing:-1.3px}
@@ -124,7 +124,7 @@ button.primary{background:#176381;color:#fff}
 
 /* Compact conditions with expandable village details. */
 .resort{cursor:pointer}
-.resort-title{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
+.resort-title{display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;margin-bottom:10px}
 .resort-title h2{margin:0;min-width:0}
 .resort-title h2:before{display:none}
 .resort-toggle{display:flex;align-items:center;gap:7px;border:0;background:none;color:inherit;padding:0;text-align:left;font:inherit;font-weight:750;letter-spacing:inherit}
@@ -254,13 +254,28 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .resort-toggle{font-weight:inherit}
 .pair{grid-template-rows:repeat(5,auto);row-gap:0}
 .pair>div{display:grid;grid-row:1 / span 5;grid-template-rows:subgrid}
-.piste-badge{display:grid;gap:3px;width:min(100%,16rem);margin-inline-start:auto;color:var(--subtle)}
+.piste-badge{
+  display:grid;
+  gap:3px;
+  width:min(100%,var(--piste-badge-width,14rem));
+  margin-inline-start:auto;
+  padding:4px 7px;
+  border:1px solid var(--rule);
+  border-radius:6px;
+  background:var(--snow);
+  color:var(--subtle);
+}
+.piste-badge[data-available]{
+  background:light-dark(#edf8f2,#19342f);
+  border-color:light-dark(#c6e0d2,#315646);
+}
 .piste-summary,.piste-levels{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
-.piste-summary{gap:2px 8px}
+.piste-summary{gap:2px 6px}
+.piste-period{font-size:.92em}
 .piste-count{white-space:nowrap}
 .piste-count .count-ratio{color:light-dark(#152e43,#dce8f4);font-weight:var(--weight-emphasis)}
-.piste-levels{gap:4px 12px}
-.piste-level{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.piste-levels{gap:3px 6px}
+.piste-level{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:.92em;font-variant-numeric:tabular-nums}
 .count-ratio{display:inline-flex;white-space:nowrap;font-variant-numeric:tabular-nums}
 .count-ratio>span:first-child,.count-ratio>span:last-child{inline-size:calc(var(--count-digits) * 1ch);text-align:right}
 .count-ratio .count-separator{white-space:pre}
@@ -288,15 +303,33 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .snow-trend{color:var(--subtle);white-space:nowrap}
 .historical-values{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:4px;
-  margin-top:8px;
-  font-size:var(--text-support);
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,max-content);
+  gap:2px 12px;
+  justify-self:start;
+  max-width:100%;
+  margin:8px 0 0;
+  padding:6px 9px;
+  border-radius:4px;
+  background:var(--snow);
   font-variant-numeric:tabular-nums;
 }
-.historical-values>span{display:flex;align-items:center;gap:4px}
-.snow-comparison-muted{color:var(--subtle)}
-.snow-comparison-muted .snow-reference-mark{opacity:.55}
+.snow-comparison{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:0}
+.snow-comparison dt{color:var(--subtle);font-size:var(--text-support);line-height:1.2}
+.snow-comparison dd{margin:0;font-size:var(--text-base)}
+.snow-comparison dt::before{
+  content:"";
+  display:inline-block;
+  width:3px;
+  height:8px;
+  margin-inline-end:4px;
+  background:var(--comparison-mark);
+}
+.snow-comparison[data-marker="yellow"]{--comparison-mark:#d4a000}
+.snow-comparison[data-marker="orange"]{--comparison-mark:#f97316}
+.snow-comparison[data-marker="red"]{--comparison-mark:#dc2626}
+.snow-comparison-muted dd{color:var(--subtle)}
+.snow-comparison-muted dt::before{opacity:.5}
 .bar,.fill{border-radius:0;box-shadow:none}
 .bar{height:8px;background:var(--snow)}
 .fill{background:#63bce0}
@@ -473,8 +506,11 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .hero-photo{object-position:63% 55%}
   .bulletin-bar{padding:0 12px}
   .bulletin-links{column-gap:12px}
-  .resort-title{flex-direction:column;align-items:flex-start}
-  .piste-badge{margin-inline-start:0}
+  .resort-title{column-gap:7px}
+  .resort-title h2{font-size:clamp(18px,4.7vw,22px)}
+  .historical-values{gap:2px 7px;padding:5px 6px}
+  .snow-comparison dt{font-size:12px}
+  .snow-comparison dd{font-size:var(--text-support)}
   #resorts .resort:has(.resort-toggle[aria-expanded="true"])::before{left:-7px}
   .status{flex-basis:8rem}
   .controls{column-gap:7px}
@@ -500,6 +536,10 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .history-days{gap:2px}
   .history-day time{font-size:11px}
   .history-bars{gap:1px}
+}
+@media(max-width:440px){
+  .historical-values{width:100%;grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}
+  .snow-comparison{display:flex;grid-row:auto;justify-content:space-between;align-items:baseline;gap:4px}
 }
 @media(prefers-color-scheme:dark){
   body{background:#0b1520}
@@ -1267,7 +1307,7 @@ const vanoise1800 = [0, 33, 59, 90, 87, 42.5];
 const R=[{name:'Val Thorens',slug:'val-thorens',webcam:'https://www.les3vallees.com/en/live/webcams/val-thorens',heights:[2300,3200],mountain:'Cime Caron',history:[[10,66,86,136,146,126],[47,116,130,190,210,193]],f:[.45,.5]},{name:'Les Menuires',slug:'les-menuires',webcam:'https://www.les3vallees.com/en/live/webcams/les-menuires',heights:[1850,2800],mountain:'Pointe de la Masse',history:[[6,42,56,95,95,59],[21,88,106,165,180,168]],f:[.3,.5]},{name:'Méribel',slug:'meribel',webcam:'https://www.les3vallees.com/en/live/webcams/meribel',heights:[1750,2952],mountain:'Mont Vallon',history:[vanoise1800,[26,85,95,149,160,152]],f:[.1,.5]},{name:'Courchevel',slug:'courchevel',webcam:'https://www.les3vallees.com/en/live/webcams/courchevel',heights:[1850,2700],mountain:'La Saulire',history:[[6,46,63,119,125,92],[26,87,96,147,160,164]],f:[.3,.5]}];
 const $=id=>document.getElementById(id),day=s=>Date.parse(s+'T00:00:00Z')/864e5;
 const iso=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const fmt=s=>new Date(s+'T12:00:00Z').toLocaleDateString('nl-NL',{day:'numeric',month:'long',timeZone:'UTC'});
+const fmt=(s,month='long')=>new Date(s+'T12:00:00Z').toLocaleDateString('nl-NL',{day:'numeric',month,timeZone:'UTC'});
 const start=day('2026-11-27'),end='2027-04-15',trip='2027-03-31',ret='2027-04-05';
 const isPreview=location.protocol==='file:',expandedResorts=new Set();
 let report=isPreview?'2026-12-04':iso(),data=null,previous=null,loading=false;
@@ -1399,7 +1439,8 @@ function pisteBadge(p, digits) {
   const count = countRatio(p.open, p.total, digits.pistes, ' / ');
   const dots = pisteGroups(p).map(({ colour, name, open, total }) =>
     `<span class="piste-level" role="img" aria-label="${name}: ${open} van ${total}" title="${name}: ${open} van ${total}"><i class="piste-dot ${colour}" aria-hidden="true"></i>${countRatio(open, total, digits[colour], '/')}</span>`).join('');
-  return `<div class="piste-badge" title="${escapeHtml((p.source || 'Bron')+' · '+dateText(p.date)+reportedTime(p))}">
+  const available = p.open > 0 && !p.retained && !label.startsWith('Laatst bekend');
+  return `<div class="piste-badge"${available ? ' data-available' : ''} title="${escapeHtml((p.source || 'Bron')+' · '+dateText(p.date)+reportedTime(p))}">
     <div class="piste-summary"><span class="piste-period">${escapeHtml(label)}</span><span class="piste-count" role="img" aria-label="${p.open} van ${p.total} pistes ${availability}">${count} pistes</span></div>
     ${dots ? `<div class="piste-levels">${dots}</div>` : ''}
   </div>`;
@@ -1622,7 +1663,7 @@ function snowBarValues(resort, measurement, slot, target, showProjection) {
   return [actual, historical, targetHistory, projection].map(value => Number.isFinite(value) ? Math.round(value) : null);
 }
 
-function renderSnowBar(values, measurement, scale, slot, resortIndex, current, previousResort, showProjection) {
+function renderSnowBar(values, measurement, scale, slot, resortIndex, current, previousResort, comparisonDate) {
   const [actual, historical, targetHistory, projection] = values;
   const stale = measurement && !currentMeasurement(measurement);
   const delta = trendDelta(measurement,current,slot,resortIndex,previousResort);
@@ -1631,10 +1672,10 @@ function renderSnowBar(values, measurement, scale, slot, resortIndex, current, p
   const altitude = altitudeText(measurement,resortIndex,slot);
   const percent = value => value / scale * 100;
   const references = [
-    { value: historical, input: 'hist', colour: 'yellow', label: 'Gemiddeld rond vandaag' },
-    { value: targetHistory, input: 'orange', colour: 'orange', label: 'Gemiddeld rond gekozen datum' },
+    { value: historical, input: 'hist', colour: 'yellow', label: 'Gem. vandaag' },
+    { value: targetHistory, input: 'orange', colour: 'orange', label: 'Gem. ' + comparisonDate },
     { value: projection, input: 'red', colour: 'red', label: 'Projectie' },
-  ].slice(0, showProjection ? 3 : 1)
+  ].slice(0, comparisonDate ? 3 : 1)
     .map(reference => ({ ...reference, marked: $(reference.input).checked }));
   return `<div class="${slot ? 'top' : ''}">
     <div class="alt"><b>${slot ? 'TOP' : 'DAL'}</b>${altitude ? ' · ' + escapeHtml(altitude) : ''}</div>
@@ -1647,9 +1688,9 @@ function renderSnowBar(values, measurement, scale, slot, resortIndex, current, p
       ${references.map(({ value, colour, marked }) => value !== null && marked
         ? `<span class="mark ${colour}" style="left:${percent(value)}%"></span>` : '').join('')}
     </div>
-    <div class="historical-values">
-      ${references.map(({ value, colour, label, marked }) => `<span class="${marked ? '' : 'snow-comparison-muted'}"><i class="snow-reference-mark ${colour}" aria-hidden="true"></i><span class="snow-visually-hidden">${label}: </span>${value ?? '—'}</span>`).join('')}
-    </div>
+    <dl class="historical-values" aria-label="Sneeuwhoogtes ter vergelijking">
+      ${references.map(({ value, colour, label, marked }) => `<div class="snow-comparison${marked ? '' : ' snow-comparison-muted'}" data-marker="${colour}"><dt>${escapeHtml(label)}</dt><dd>${value === null ? '—' : `${value}<span class="snow-visually-hidden"> cm</span>`}</dd></div>`).join('')}
+    </dl>
     ${stale ? `<small class="measurement-note">* ${measurement.dateKind === 'bulletin' ? 'Laatste opgave' : 'Laatst gemeten'} ${escapeHtml(dateText(measurement.date))}</small>` : ''}
   </div>`;
 }
@@ -1658,16 +1699,20 @@ function show() {
   const target = $('target').value || defaultDate();
   const s = data || (isPreview ? normalizeReport(snapshot) : emptyReport());
   const showProjection = report <= ret;
+  const comparisonDate = showProjection ? fmt(target, 'short') : null;
   const levels = [0, 1];
   const measurements = R.map((_, i) => levels.map(slot => observation(s.resorts[i], slot, i)));
   const values = R.map((resort, i) => levels.map(slot => snowBarValues(resort, measurements[i][slot], slot, target, showProjection)));
   const scales = levels.map(slot => 5 + Math.max(0, ...values.flatMap(resort => resort[slot])));
   const digits = operationDigits(s.resorts);
+  const colourDigits = pisteColours.reduce((sum, [colour]) => sum + digits[colour], 0);
+  const extraDigits = Math.max(0, digits.pistes - 3, colourDigits - 8);
 
   $('subtitle').textContent=fmt(report)+' '+report.slice(0,4)+' · '+(report<=trip?'Nog '+(day(trip)-day(report))+' dagen tot vertrek':report<=ret?'Reisperiode':'Reis afgelopen');
   $('olabel').textContent = $('rlabel').textContent = fmt(target);
   $('scale-dal').textContent = 'DAL · 0–' + scales[0] + ' cm';
   $('scale-top').textContent = 'TOP · 0–' + scales[1] + ' cm';
+  $('resorts').setAttribute('style', `--piste-badge-width:${14 + extraDigits}rem`);
   $('resorts').innerHTML = R.map((resort, i) => {
     const current = s.resorts[i] || {};
     const previousResort = previous?.resorts?.[i];
@@ -1678,7 +1723,7 @@ function show() {
         ${pisteBadge(current.pistes, digits)}
       </div>
       <div class="pair">${levels.map(slot => renderSnowBar(values[i][slot], measurements[i][slot],
-        scales[slot], slot, i, current, previousResort, showProjection)).join('')}</div>
+        scales[slot], slot, i, current, previousResort, comparisonDate)).join('')}</div>
       <div class="resort-extra" id="details-${resort.slug}"${opened ? '' : ' hidden'}>${resortDetails(current,i,digits)}${historyDetails(current,i)}</div>
     </section>`;
   }).join('');
