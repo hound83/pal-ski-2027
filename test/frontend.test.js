@@ -58,7 +58,10 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.doesNotMatch(node('resorts').innerHTML,/>\?<\/b>/,'Unknown trend has no question mark');
   assert.match(html,/<th scope="col" role="columnheader">Laatste 24 uur<\/th>/);
   assert.match(html,/<th scope="col" role="columnheader">Komende week<\/th>/);
-  assert.match(html,/<details class="forecast">\s*<summary id="forecastTitle"><span class="forecast-flake" aria-hidden="true">❄<\/span> Verse sneeuw<\/summary>/);
+  assert.match(html,/<details class="snow-section">\s*<summary id="forecastTitle"><span class="forecast-flake" aria-hidden="true">❄<\/span> Verse sneeuw<\/summary>/);
+  assert.match(html,/<details id="connections" class="snow-section">\s*<summary>Dalverbindingen<\/summary>/);
+  assert.doesNotMatch(html,/Sneeuwbulletin/);
+  assert.match(html,/id="resorts"[\s\S]*?<footer class="snow-footer">[\s\S]*?class="map-links"[\s\S]*?id="status"[\s\S]*?id="refresh"[\s\S]*?id="share"[\s\S]*?<\/footer>/);
   assert.equal((node('forecast').innerHTML.match(/<tr role="row">/g)||[]).length,4);
   assert.match(node('forecast').innerHTML,/Val Thorens<\/th>[\s\S]*?<strong>8 cm<\/strong>[\s\S]*?class="forecast-days-cell"><time datetime="2026-12-05">5 december<\/time><\/td>/);
   node('forecast-toggle-val-thorens').onclick();
