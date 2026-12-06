@@ -58,6 +58,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.doesNotMatch(node('resorts').innerHTML,/>\?<\/b>/,'Unknown trend has no question mark');
   assert.match(html,/<th scope="col" role="columnheader">Laatste 24 uur<\/th>/);
   assert.match(html,/<th scope="col" role="columnheader">Komende week<\/th>/);
+  assert.match(html,/<details class="forecast">\s*<summary id="forecastTitle"><span class="forecast-flake" aria-hidden="true">❄<\/span> Verse sneeuw<\/summary>/);
   assert.equal((node('forecast').innerHTML.match(/<tr role="row">/g)||[]).length,4);
   assert.match(node('forecast').innerHTML,/Val Thorens<\/th>[\s\S]*?<strong>8 cm<\/strong>[\s\S]*?class="forecast-days-cell"><time datetime="2026-12-05">5 december<\/time><\/td>/);
   node('forecast-toggle-val-thorens').onclick();
@@ -66,7 +67,7 @@ test('frontend keeps the overview simple and preserves valid observations throug
   node('forecast-toggle-val-thorens').onclick();
   assert.equal(node('forecast-daily').hidden,true);
   assert.match(meribel,/<div class="resort-title">\s*<h2>[\s\S]*?<\/h2>\s*<div class="piste-badge"[\s\S]*?<div class="pair">/);
-  assert.match(meribel,/<dl class="historical-values"[^>]*>[\s\S]*?<dt>Gem\. vandaag<\/dt>[\s\S]*?<dt>Projectie<\/dt>/);
+  assert.match(meribel,/<dl class="historical-values"[^>]*>[\s\S]*?<dt>Gem\. vandaag<\/dt>[\s\S]*?<dt>Projectie sneeuwhoogte 31 maart<\/dt>/);
   assert.doesNotMatch(node('resorts').innerHTML,/class="mark orange"|<dt>Gem\. 31 mrt\.?<\/dt>/,'The March average starts hidden');
   assert.match(html,/<div id="resorts"><\/div>\s*<div class="projection-settings">[\s\S]*?id="target"/);
   assert.doesNotMatch(html,/Geen lawineadvies|onvergelijkbare|Geen bevestigde historische/);
@@ -178,10 +179,11 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(node('scale-top').textContent,'TOP · 0–230 cm');
   assert.deepEqual(barWidths(),widths,'Toggling a marker keeps the scale and fills fixed');
   assert.doesNotMatch(node('resorts').innerHTML,/class="mark red"/);
-  assert.match(node('resorts').innerHTML,/class="snow-comparison snow-comparison-muted" data-marker="red"><dt>Projectie<\/dt><dd>145<span/,'Toggling a marker keeps the corresponding labelled number visible');
+  assert.match(node('resorts').innerHTML,/class="snow-comparison snow-comparison-muted" data-marker="red"><dt>Projectie sneeuwhoogte 31 maart<\/dt><dd>145<span/,'Toggling a marker keeps the corresponding labelled number visible');
   node('target').value='2026-12-20';
   vm.runInContext('show()',ctx);
   assert.match(node('resorts').innerHTML,/<dt>Gem\. 20 dec\.?<\/dt>/);
+  assert.match(node('resorts').innerHTML,/<dt>Projectie sneeuwhoogte 20 december<\/dt>/);
   assert.notEqual(node('scale-dal').textContent,'DAL · 0–150 cm');
   assert.notEqual(node('scale-top').textContent,'TOP · 0–230 cm');
   const closedLink = {status:'closed',opensAt:'09:10',closesAt:'16:35'};

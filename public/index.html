@@ -1,29 +1,27 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#102c48"><title>PAL Ski 2027 | Snow Tracker</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23102c48%27/%3E%3Cpath d=%27M5 51 24 18 35 33 44 14 60 51Z%27 fill=%27%237dd3fc%27/%3E%3Cpath d=%27m24 18-9 16 9-5 8 8 3-4m9-19-9 19 9-7 8 8Z%27 fill=%27white%27/%3E%3C/svg%3E"><style>
-*{box-sizing:border-box}body{margin:0;background:#eaf1f7;color:#152e43;font:15px system-ui,sans-serif}main{max-width:780px;margin:20px auto;padding:0 12px}.card{background:white;border-radius:20px;box-shadow:0 8px 40px #23405a15;overflow:hidden}header{background:#102c48;color:white;padding:22px 24px}header h1{font-size:27px;margin:0 0 5px}header p{margin:0;color:#c7e0f6}.content{padding:10px 24px 20px}.resort{padding:13px 0 15px;border-bottom:1px solid #dfe7ef}h2{font-size:20px;margin:0 0 8px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}.alt{font-size:13px;color:#52677a;min-height:20px}.numbers{font-size:19px;font-variant-numeric:tabular-nums;margin:4px 0 9px;white-space:nowrap}.numbers strong{font-size:23px}.bar{height:18px;border-radius:4px;background:#e5edf4;position:relative}.fill{height:100%;border-radius:4px;background:#7dd3fc}.top .fill{background:#2563eb}.mark{position:absolute;width:3px;top:-5px;bottom:-5px;transform:translateX(-1px)}.yellow{background:#d4a000}.orange{background:#f97316}.red{background:#dc2626}.mark.orange::before,.mark.red::after{content:'';position:absolute;left:-4px;width:11px;height:3px;background:inherit}.mark.orange::before{top:0}.mark.red::after{bottom:0}.h{color:#a87900}.o{color:#c85109}.p{color:#d32332}.muted{opacity:.2}.up{color:#168649}.down{color:#d32332}.neutral{color:#8493a0}.forecast{padding:15px 0;border-bottom:1px solid #dfe7ef}.forecast h3{margin:0 0 10px;font-size:15px}.small,small{font-size:12px;color:#607589}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0}input,button{font:inherit}input[type=date],button{padding:8px 10px;border:1px solid #cbd9e5;background:white;border-radius:8px;color:#152e43}button{cursor:pointer}button.primary{background:#102c48;color:white;border:0}label{cursor:pointer}.legend{display:grid;gap:7px}.legend input{accent-color:#204d79}.legend i{display:inline-block;width:4px;height:13px;margin:0 6px;vertical-align:middle}.swatch{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:middle}a{color:#2767a2}footer{margin-top:12px;line-height:1.55}.status{font-size:12px;margin:6px 0;color:#607589}details{font-size:12px;margin-top:8px} @media(max-width:480px){main{margin:0;padding:0}.card{border-radius:0}.content{padding:8px 13px 16px}.pair{gap:15px}.numbers{font-size:14px}.numbers strong{font-size:19px}.alt{font-size:11px;min-height:32px}header{padding:19px 14px}header h1{font-size:24px}}@media(prefers-color-scheme:dark){body{background:#0b1520;color:#dce8f4}.card{background:#132231}.resort,.forecast{border-color:#2c4052}.alt,.small,small,.status{color:#a4b8cb}.bar{background:#314559}input[type=date],button{background:#20364a;color:#e3edf6;border-color:#455a70}a{color:#91c8ff}.h{color:#eac34c}.o{color:#ff9854}.p{color:#ff7880}}
+*{box-sizing:border-box}body{margin:0;background:#eaf1f7;color:#152e43;font-family:system-ui,sans-serif}main{max-width:780px;margin:20px auto;padding:0 12px}.card{background:white;border-radius:20px;box-shadow:0 8px 40px #23405a15;overflow:hidden}header{background:#102c48;color:white;padding:22px 24px}header h1{margin:0 0 5px}header p{margin:0;color:#c7e0f6}.content{padding:10px 24px 20px}.resort{padding:13px 0 15px;border-bottom:1px solid #dfe7ef}h2{margin:0 0 8px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}.alt{color:#52677a;min-height:20px}.numbers{font-variant-numeric:tabular-nums;margin:4px 0 9px;white-space:nowrap}.bar{height:18px;border-radius:4px;background:#e5edf4;position:relative}.fill{height:100%;border-radius:4px;background:#7dd3fc}.top .fill{background:#2563eb}.mark{position:absolute;width:3px;top:-5px;bottom:-5px;transform:translateX(-1px)}.yellow{background:#d4a000}.orange{background:#f97316}.red{background:#dc2626}.mark.orange::before,.mark.red::after{content:'';position:absolute;left:-4px;width:11px;height:3px;background:inherit}.mark.orange::before{top:0}.mark.red::after{bottom:0}.h{color:#a87900}.o{color:#c85109}.p{color:#d32332}.muted{opacity:.2}.up{color:#168649}.down{color:#d32332}.neutral{color:#8493a0}.forecast{padding:15px 0;border-bottom:1px solid #dfe7ef}.small,small{color:#607589}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0}input,button{font:inherit}input[type=date],button{padding:8px 10px;border:1px solid #cbd9e5;background:white;border-radius:8px;color:#152e43}button{cursor:pointer}button.primary{background:#102c48;color:white;border:0}label{cursor:pointer}.legend{display:grid;gap:7px}.legend input{accent-color:#204d79}.legend i{display:inline-block;width:4px;height:13px;margin:0 6px;vertical-align:middle}.swatch{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:middle}a{color:#2767a2}footer{margin-top:12px;line-height:1.55}.status{margin:6px 0;color:#607589}details{margin-top:8px} @media(max-width:480px){main{margin:0;padding:0}.card{border-radius:0}.content{padding:8px 13px 16px}.pair{gap:15px}.alt{min-height:32px}header{padding:19px 14px}header h1{}}@media(prefers-color-scheme:dark){body{background:#0b1520;color:#dce8f4}.card{background:#132231}.resort,.forecast{border-color:#2c4052}.alt,.small,small,.status{color:#a4b8cb}.bar{background:#314559}input[type=date],button{background:#20364a;color:#e3edf6;border-color:#455a70}a{color:#91c8ff}.h{color:#eac34c}.o{color:#ff9854}.p{color:#ff7880}}
 /* Alpine visual identity — PAL Ski 2027 */
 :root{color-scheme:light;--ice:#eaf4fb;--pine:#0b2940;--accent:#0f91bc}
 body{background:radial-gradient(ellipse at 50% 0%,#d1e8f6 0%,#eaf1f7 42%,#f4f7fa 100%);min-height:100vh}
 .card{border:1px solid #d5e4ef;box-shadow:0 12px 48px #123b571c}
 header{position:relative;isolation:isolate;overflow:hidden;padding:21px 24px 23px;background:linear-gradient(115deg,#0b263e 0%,#124463 66%,#286c8d 100%);border-bottom:3px solid #8bd1e8}
-.hero-kicker{display:flex;align-items:center;gap:7px;color:#bce9fa;font-size:10px;font-weight:750;letter-spacing:1.9px;text-transform:uppercase;margin-bottom:7px}
-header h1{font-size:30px;font-weight:800;letter-spacing:-.9px;line-height:1.08;margin:0 0 7px;text-shadow:0 2px 12px #05213570}
-header p{font-size:12px;color:#e1f1fb;text-shadow:0 1px 5px #052135}
+.hero-kicker{display:flex;align-items:center;gap:7px;color:#bce9fa;font-weight:var(--weight-emphasis);letter-spacing:1.9px;text-transform:uppercase;margin-bottom:7px}
+header h1{font-weight:var(--weight-emphasis);letter-spacing:-.9px;line-height:1.08;margin:0 0 7px;text-shadow:0 2px 12px #05213570}
+header p{color:#e1f1fb;text-shadow:0 1px 5px #052135}
 .hero-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .resort{padding:13px 0 16px}
-.resort h2{display:flex;align-items:center;gap:7px;font-size:19px;letter-spacing:-.35px}
+.resort h2{display:flex;align-items:center;gap:7px;letter-spacing:-.35px}
 .resort h2:before{content:"";width:13px;height:10px;display:inline-block;background:currentColor;opacity:.5;clip-path:polygon(0 100%,38% 25%,55% 60%,77% 0,100% 100%,80% 100%,77% 44%,55% 93%,38% 65%,20% 100%)}
 .resort:first-child h2:before{opacity:1;color:#168bb5}
-.alt b{font-size:10px;letter-spacing:.75px;color:#41647c}
+.alt b{letter-spacing:.75px;color:#41647c}
 .bar{background:linear-gradient(180deg,#e1eaf2,#eff5fa);box-shadow:inset 0 1px 2px #123c5710}
 .fill{background:linear-gradient(90deg,#4ab7df,#8edbfa)}
 .top .fill{background:linear-gradient(90deg,#1d55b9,#377fe9)}
-.forecast h3{display:flex;align-items:center;gap:6px;letter-spacing:-.1px}
-.forecast h3:before{content:"❄";color:#298bb7;font-size:18px}
 
 button.primary{background:#124c72}
 button:hover{border-color:#6ca8c6;filter:brightness(.97)}
 button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #159ac7;outline-offset:3px}
-@media(max-width:480px){.card{border:0}.hero-kicker{font-size:9px;letter-spacing:1.5px}header{padding:17px 14px 19px}header h1{font-size:27px}header p{font-size:11px}.hero-meta{margin-top:7px}.resort h2{font-size:18px}.alt b{font-size:10px}}
+@media(max-width:480px){.card{border:0}.hero-kicker{letter-spacing:1.5px}header{padding:17px 14px 19px}header h1{}header p{}.hero-meta{margin-top:7px}}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark}body{background:radial-gradient(ellipse at 50% 0%,#173b53,#0b1520 60%)}.card{border-color:#2b455b;box-shadow:0 12px 48px #0004}.alt b{color:#abd2e7}.bar{background:linear-gradient(180deg,#26394a,#324b60)}.resort:first-child h2:before{color:#80d2f3}}
 @media print{body{background:white}.card{box-shadow:none;border:0}main{margin:0;padding:0;max-width:none}header,.fill,.mark{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
@@ -33,8 +31,8 @@ body{background:radial-gradient(ellipse at 50% 0%,#c9e6f4 0%,#e8f1f8 42%,#f2f6fa
 main{max-width:1260px;margin:18px auto;padding:0 clamp(12px,2.5vw,28px)}
 .card{border-radius:22px;border-color:#d6e5ef;box-shadow:0 16px 48px #123b571c}
 header{padding:21px 24px 20px;border-bottom:3px solid #a6dff0}
-header h1{font-size:clamp(28px,5vw,36px);letter-spacing:-1.3px}
-.hero-kicker{font-size:10px;letter-spacing:1.6px}
+header h1{letter-spacing:-1.3px}
+.hero-kicker{letter-spacing:1.6px}
 .content{padding:9px 20px 17px}
 .report-toolbar{
   display:flex;
@@ -53,18 +51,18 @@ header h1{font-size:clamp(28px,5vw,36px);letter-spacing:-1.3px}
   background:transparent;
   color:light-dark(#2767a2,#91c8ff);
   padding:0 6px;
-  font-size:var(--text-support);
+  font-size:var(--text-base);
 }
 .report-actions button:hover,.forecast-toggle:hover{text-decoration:underline}
 #resorts{display:grid;gap:7px}
 .resort{padding:10px 12px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);min-width:0}
 .resort:first-child{border-color:#b3d8e9;background:linear-gradient(110deg,#f1f9fd 0%,var(--surface) 72%);box-shadow:inset 3px 0 0 #319bc0}
-.resort h2{margin:0 0 7px;font-size:19px}
+.resort h2{margin:0 0 7px}
 .pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 .pair>div{min-width:0}
-.alt{font-size:12px;min-height:20px;line-height:1.25}
-.numbers{margin:2px 0 8px;font-size:18px;letter-spacing:-.3px}
-.numbers strong{font-size:22px}
+.alt{min-height:20px;line-height:1.25}
+.numbers{margin:2px 0 8px;letter-spacing:-.3px}
+
 .bar{border-radius:5px;height:17px}
 .fill{border-radius:5px}
 .mark{z-index:1}
@@ -129,11 +127,11 @@ header{padding:16px 13px 15px}
 .hero-meta{margin-top:6px}
 .content{padding:7px 8px 13px}
 #resorts{gap:6px}.resort{padding:8px 8px 10px;border-radius:9px}
-.resort h2{font-size:17px;margin-bottom:6px}
+.resort h2{margin-bottom:6px}
 .pair{gap:12px}
-.alt{font-size:10.5px;min-height:28px}
-.numbers{font-size:clamp(11px,3.35vw,15px);letter-spacing:-.5px;margin:2px 0 7px}
-.numbers strong{font-size:clamp(16px,4.4vw,20px)}
+.alt{min-height:28px}
+.numbers{letter-spacing:-.5px;margin:2px 0 7px}
+
 .bar{height:16px}
 
 .depth-key{margin-left:0}
@@ -152,27 +150,31 @@ button.primary{background:#176381;color:#fff}
 .resort-title{display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;margin-bottom:10px}
 .resort-title h2{margin:0;min-width:0}
 .resort-title h2:before{display:none}
-.resort-toggle{display:flex;align-items:center;gap:7px;border:0;background:none;color:inherit;padding:0;text-align:left;font:inherit;font-weight:750;letter-spacing:inherit}
+.resort-toggle{display:flex;align-items:center;gap:7px;border:0;background:none;color:inherit;padding:0;text-align:left;font:inherit;font-weight:var(--weight-emphasis);letter-spacing:inherit}
 .resort-toggle:hover{background:none;filter:none;color:var(--ridge)}
 .resort-toggle:after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 3px 4px;transition:transform .15s}
 .resort-toggle[aria-expanded=true]:after{transform:rotate(225deg);margin-top:5px;margin-bottom:0}
-.measurement-note{display:block;color:var(--subtle);font-size:12px;line-height:1.35;margin-top:8px}
-.resort-extra{margin-top:12px;padding:10px 0 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.45;color:var(--subtle)}
+.measurement-note{display:block;color:var(--subtle);line-height:1.35;margin-top:8px}
+.resort-extra{margin-top:12px;padding:10px 0 0;border-top:1px solid var(--rule);line-height:1.45;color:var(--subtle)}
 .resort-extra[hidden]{display:none}
 .resort-extra dl{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:7px 12px;margin:0}
-.resort-extra dt{font-weight:650}.resort-extra dd{margin:0;overflow-wrap:anywhere}
+.resort-extra dt{font-weight:var(--weight-emphasis)}.resort-extra dd{margin:0;overflow-wrap:anywhere}
 .resort-extra p{margin:9px 0 0}
-@media(max-width:560px){.resort-title{gap:6px;margin-bottom:9px}.resort-title h2{font-size:17px;margin:0}.resort-extra dl{grid-template-columns:1fr;gap:3px}.resort-extra dd{margin-bottom:5px}.measurement-note{font-size:11px}}
+@media(max-width:560px){.resort-title{gap:6px;margin-bottom:9px}.resort-title h2{margin:0}.resort-extra dl{grid-template-columns:1fr;gap:3px}.resort-extra dd{margin-bottom:5px}}
 @media(prefers-color-scheme:dark){.resort-toggle:hover{color:#8ad6f1}}
 
 /* Val Thorens bulletin */
 :root{
-  --text-support:14px;
-  --text-base:16px;
-  --text-heading:24px;
+  --text-support:16px;
+  --text-base:19px;
+  --text-heading:26px;
+  --text-title:44px;
   --weight-emphasis:600;
 }
-body{background:#e8eef3;font-size:var(--text-base);line-height:1.45}
+body{background:#e8eef3;font-size:var(--text-base);line-height:1.4}
+strong,b,h1,h2,h3,h4{font-weight:var(--weight-emphasis)}
+h2{font-size:var(--text-heading)}
+h3,h4{font-size:var(--text-base)}
 .card{border-radius:5px;box-shadow:none}
 header{
   min-height:170px;
@@ -200,7 +202,7 @@ header::before{
 }
 header h1{
   margin:2px 0 8px;
-  font-size:clamp(34px,6.6vw,48px);
+  font-size:var(--text-title);
   font-weight:var(--weight-emphasis);
   letter-spacing:-.045em;
   line-height:1.08;
@@ -213,7 +215,7 @@ header h1{
   letter-spacing:0;
   text-transform:none;
 }
-header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
+header p{color:#e1f1fb;font-size:var(--text-support)}
 .bulletin-bar{
   display:flex;
   align-items:center;
@@ -249,7 +251,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   text-decoration:none;
 }
 .bulletin-links a:hover{text-decoration:underline}
-.bulletin-links a span{font-size:.85em}
+.bulletin-links a span{font-size:var(--text-support)}
 #resorts{gap:0}
 #resorts .resort{
   position:relative;
@@ -276,19 +278,22 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   font-weight:var(--weight-emphasis);
   letter-spacing:-.02em;
 }
+.resort-title{gap:8px 12px}
 .resort-toggle{font-weight:inherit}
 .pair{grid-template-rows:repeat(5,auto);row-gap:0}
 .pair>div{display:grid;grid-row:1 / span 5;grid-template-rows:subgrid}
 .piste-badge{
   display:grid;
   gap:3px;
-  width:min(100%,var(--piste-badge-width,14rem));
+  width:min(100%,calc(var(--piste-badge-width,14rem) + 52px));
+  min-width:0;
   margin-inline-start:auto;
   padding:4px 7px;
   border:1px solid var(--rule);
   border-radius:6px;
   background:var(--snow);
   color:var(--subtle);
+  font-size:var(--text-base);
 }
 .piste-badge[data-available]{
   background:light-dark(#edf8f2,#19342f);
@@ -296,11 +301,11 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 }
 .piste-summary,.piste-levels{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
 .piste-summary{gap:2px 6px}
-.piste-period{font-size:.92em}
+.piste-period{font-size:var(--text-support)}
 .piste-count{white-space:nowrap}
 .piste-count .count-ratio{color:light-dark(#152e43,#dce8f4);font-weight:var(--weight-emphasis)}
-.piste-levels{gap:3px 6px}
-.piste-level{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:.92em;font-variant-numeric:tabular-nums}
+.piste-levels{gap:4px 6px}
+.piste-level{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .count-ratio{display:inline-flex;white-space:nowrap;font-variant-numeric:tabular-nums}
 .count-ratio>span:first-child,.count-ratio>span:last-child{inline-size:calc(var(--count-digits) * 1ch);text-align:right}
 .count-ratio .count-separator{white-space:pre}
@@ -335,8 +340,8 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   font-variant-numeric:tabular-nums;
 }
 .snow-comparison{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:0}
-.snow-comparison dt{color:var(--subtle);font-size:var(--text-support);line-height:1.2}
-.snow-comparison dd{margin:0;color:var(--comparison-mark);font-size:var(--text-base);font-weight:var(--weight-emphasis)}
+.snow-comparison dt{color:var(--subtle);font-size:var(--text-support);line-height:1.35;overflow-wrap:break-word}
+.snow-comparison dd{margin:0;color:var(--comparison-mark);font-size:var(--text-base);font-weight:var(--weight-emphasis);white-space:nowrap}
 .mark.yellow,.snow-reference-mark.yellow,.snow-comparison[data-marker="yellow"]{--comparison-mark:light-dark(#886200,#ffda72)}
 .mark.orange,.snow-reference-mark.orange,.snow-comparison[data-marker="orange"]{--comparison-mark:light-dark(#a0470b,#ff9a54)}
 .mark.red,.snow-reference-mark.red,.snow-comparison[data-marker="red"]{--comparison-mark:light-dark(#aa2945,#ff798b)}
@@ -380,9 +385,11 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   border-radius:2px;
   background:var(--comparison-mark);
 }
-.forecast h3{font-size:var(--text-base);font-weight:var(--weight-emphasis)}
-.status,.small,small,.measurement-note,.resort-extra,.piste-badge,footer details,
-.controls input,.controls button,.legend{font-size:var(--text-support)}
+.forecast{padding:0}
+.forecast > summary{padding:10px 0;cursor:pointer;font-size:var(--text-base);font-weight:var(--weight-emphasis)}
+.forecast-flake{color:light-dark(#247a9f,#78c7e9);margin-inline:4px}
+.status,.small,small,.measurement-note,.resort-extra,footer details{font-size:var(--text-support)}
+.controls input,.controls button,.legend{font-size:var(--text-base)}
 .overview-info{border-top:1px solid var(--rule)}
 .overview-info summary{
   padding:10px 0;
@@ -431,7 +438,9 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .food-group .food-list{padding-bottom:10px}
 .food-list li{padding:10px 12px;border:1px solid var(--rule);border-radius:5px;background:var(--snow)}
 .food-list a{font-size:var(--text-base);font-weight:var(--weight-emphasis)}
-.food-list p{margin:4px 0 0;color:var(--subtle);font-size:var(--text-support)}
+.food-list p{margin:4px 0 0;color:var(--subtle);font-size:var(--text-base)}
+.food-list,.food-list li,.food-controls select{min-width:0}
+.food-list a,.grocery-hours dd{overflow-wrap:anywhere}
 .food-list .food-place{color:inherit}
 .food-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
 .food-controls label{font-size:var(--text-support)}
@@ -480,7 +489,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   white-space:nowrap;
 }
 .forecast-daily{margin-top:10px;padding:10px 12px;background:var(--snow);border:1px solid var(--rule);border-radius:4px}
-.forecast-daily h4,.resort-history h3{margin:0 0 5px;font-size:var(--text-base);font-weight:var(--weight-emphasis)}
+.forecast-daily h4,.resort-history h3{margin:0 0 5px;font-size:var(--text-heading);font-weight:var(--weight-emphasis)}
 .forecast-daily p,.resort-history p{margin:3px 0 7px}
 .daily-table{width:100%;border-collapse:collapse;font-size:var(--text-support);font-variant-numeric:tabular-nums}
 .daily-table th,.daily-table td{padding:4px 2px;text-align:right;border-bottom:1px solid var(--rule)}
@@ -501,7 +510,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   justify-content:space-between;
   height:var(--plot-height);
 }
-.history-axis{font-size:12px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.history-axis{font-size:var(--text-support);line-height:1;text-align:right;font-variant-numeric:tabular-nums}
 .history-axis span{height:0;transform:translateY(-.5em)}
 .history-days{position:relative;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
 .history-grid-lines{position:absolute;inset:0 0 auto;pointer-events:none}
@@ -523,23 +532,28 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
 .history-legend{display:flex;flex-wrap:wrap;gap:3px 10px}
 .history-legend span{white-space:nowrap}
 .history-values summary{cursor:pointer;margin:6px 0}
-.history-values small{display:block;font-size:.85em;color:var(--subtle)}
+.history-values small{display:block;font-size:var(--text-support);color:var(--subtle)}
 @media(max-width:560px){
-  :root{--text-heading:22px}
   .card{border-radius:0}
-  header{padding:20px 13px}
+  header{padding:18px 14px}
   header::before{background:linear-gradient(90deg,#081c2ff5,#081c2fa6 47%,#081c2f22)}
   .hero-photo{object-position:63% 55%}
   .bulletin-bar{padding:0 12px}
   .bulletin-links{column-gap:12px}
-  .resort-title{column-gap:7px}
-  .resort-title h2{font-size:clamp(18px,4.7vw,22px)}
+  .content{padding-inline:12px}
+  .dashboard-tabs{padding-inline:6px}
+  .dashboard-tabs button{padding-inline:8px}
+  .piste-badge{margin-inline-start:0}
+  .resort-title h2{margin-inline-end:auto}
+  .pair{column-gap:12px}
+  .numbers{gap:0 6px}
   .historical-values{gap:2px 7px}
-  .snow-comparison dt{font-size:12px}
-  .snow-comparison dd{font-size:var(--text-support)}
   #resorts .resort:has(.resort-toggle[aria-expanded="true"])::before{left:-7px}
   .status{flex-basis:8rem}
+  .report-toolbar{gap:3px 8px}
+  .report-actions{margin-inline-start:auto}
   .controls{column-gap:7px}
+  .controls input[type="date"]{min-width:0;max-width:100%}
   .legend label{min-height:44px}
   .forecast-table,.forecast-table thead,.forecast-table tbody{display:block}
   .forecast-table tr{
@@ -550,7 +564,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
     border-bottom:1px solid var(--rule);
   }
   .forecast-table tbody tr:last-child{border-bottom:0}
-  .forecast-table th,.forecast-table td{padding:0;border:0;overflow-wrap:anywhere}
+  .forecast-table th,.forecast-table td{padding:0;border:0}
   .forecast-table thead th:first-child,.forecast-table thead .forecast-action{
     position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
   }
@@ -560,12 +574,16 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
   .forecast-toggle{padding:0}
   .history-chart{column-gap:5px}
   .history-days{gap:2px}
-  .history-day time{font-size:11px}
   .history-bars{gap:1px}
+  .daily-table td small{overflow-wrap:anywhere}
 }
-@media(max-width:440px){
-  .historical-values{width:100%;grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}
-  .snow-comparison{display:flex;grid-row:auto;justify-content:space-between;align-items:baseline;gap:4px}
+@media(max-width:500px){
+  .historical-values{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:4px}
+  .snow-comparison{display:grid;grid-template-rows:auto;grid-template-columns:minmax(0,1fr) auto;grid-row:auto;align-items:baseline;gap:5px}
+}
+@media(max-width:340px){
+  .history-days{gap:1px}
+  .history-day time{letter-spacing:-.03em}
 }
 @media(prefers-color-scheme:dark){
   body{background:#0b1520}
@@ -613,7 +631,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
           <div class="legend">
             <label><input id="hist" type="checkbox" checked aria-describedby="history-note"><i class="snow-reference-mark yellow" aria-hidden="true"></i><span>Gemiddeld rond vandaag</span></label>
             <label><input id="orange" type="checkbox" aria-describedby="history-note"><i class="snow-reference-mark orange" aria-hidden="true"></i><span>Gemiddeld rond <span id="olabel"></span></span></label>
-            <label><input id="red" type="checkbox" checked><i class="snow-reference-mark red" aria-hidden="true"></i><span>Projectie <span id="rlabel"></span></span></label>
+            <label><input id="red" type="checkbox" checked><i class="snow-reference-mark red" aria-hidden="true"></i><span>Projectie sneeuwhoogte <span id="rlabel"></span></span></label>
           </div>
         </div>
         <details id="connections" class="connections">
@@ -624,8 +642,8 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             <p class="small"><a href="https://www.les3vallees.com/en/live/lifts-and-trails-opening" target="_blank" rel="noopener noreferrer">Alle verbindingen en tijden bij Les 3 Vallées ↗</a></p>
           </div>
         </details>
-        <section class="forecast">
-          <h3 id="forecastTitle">Verse sneeuw</h3>
+        <details class="forecast">
+          <summary id="forecastTitle"><span class="forecast-flake" aria-hidden="true">❄</span> Verse sneeuw</summary>
           <table class="forecast-table" role="table" aria-labelledby="forecastTitle">
             <thead role="rowgroup">
               <tr role="row">
@@ -639,7 +657,7 @@ header p{max-width:38ch;color:#e1f1fb;font-size:var(--text-support)}
             <tbody id="forecast" role="rowgroup"></tbody>
           </table>
           <div id="forecast-daily" class="forecast-daily" hidden></div>
-        </section>
+        </details>
         <footer>
           <details class="overview-info">
             <summary>Over dit overzicht</summary>
@@ -1700,8 +1718,8 @@ function renderSnowBar(values, measurement, scale, slot, resortIndex, current, p
   const percent = value => value / scale * 100;
   const references = [
     { value: historical, input: 'hist', colour: 'yellow', label: 'Gem. vandaag' },
-    { value: targetHistory, input: 'orange', colour: 'orange', label: 'Gem. ' + comparisonDate },
-    { value: projection, input: 'red', colour: 'red', label: 'Projectie' },
+    { value: targetHistory, input: 'orange', colour: 'orange', label: 'Gem. ' + comparisonDate?.short },
+    { value: projection, input: 'red', colour: 'red', label: 'Projectie sneeuwhoogte ' + comparisonDate?.full },
   ].slice(0, comparisonDate ? 3 : 1)
     .filter(reference => reference.input !== 'orange' || $('orange').checked)
     .map(reference => ({ ...reference, marked: $(reference.input).checked }));
@@ -1727,7 +1745,8 @@ function show() {
   const target = $('target').value || defaultDate();
   const s = data || (isPreview ? normalizeReport(snapshot) : emptyReport());
   const showProjection = report <= ret;
-  const comparisonDate = showProjection ? fmt(target, 'short') : null;
+  const targetLabel = fmt(target);
+  const comparisonDate = showProjection ? { short: fmt(target, 'short'), full: targetLabel } : null;
   const levels = [0, 1];
   const measurements = R.map((_, i) => levels.map(slot => observation(s.resorts[i], slot, i)));
   const values = R.map((resort, i) => levels.map(slot => snowBarValues(resort, measurements[i][slot], slot, target, showProjection)));
@@ -1737,7 +1756,7 @@ function show() {
   const extraDigits = Math.max(0, digits.pistes - 3, colourDigits - 8);
 
   $('subtitle').textContent=fmt(report)+' '+report.slice(0,4)+' · '+(report<=trip?'Nog '+(day(trip)-day(report))+' dagen tot vertrek':report<=ret?'Reisperiode':'Reis afgelopen');
-  $('olabel').textContent = $('rlabel').textContent = fmt(target);
+  $('olabel').textContent = $('rlabel').textContent = targetLabel;
   $('scale-dal').textContent = 'DAL · 0–' + scales[0] + ' cm';
   $('scale-top').textContent = 'TOP · 0–' + scales[1] + ' cm';
   $('resorts').setAttribute('style', `--piste-badge-width:${14 + extraDigits}rem`);
