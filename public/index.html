@@ -397,6 +397,8 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
 .dashboard-tabs button{min-height:44px;padding:7px 12px;border:0;border-bottom:3px solid transparent;border-radius:4px 4px 0 0;background:transparent;color:var(--subtle);font-size:var(--text-base)}
 .dashboard-tabs button[aria-selected="true"]{border-bottom-color:var(--ridge);background:var(--surface);color:inherit;font-weight:var(--weight-emphasis)}
 [role="tabpanel"][hidden]{display:none}
+.food-jumps{display:flex;flex-wrap:wrap;gap:0 16px;border-bottom:1px solid var(--rule)}
+.food-jumps a{display:inline-flex;align-items:center;min-height:44px;font-size:var(--text-support)}
 .food-panel section{padding:10px 0 18px;border-bottom:1px solid var(--rule)}
 .food-panel h2{margin:4px 0 10px;font-size:var(--text-heading)}
 .food-group{margin:0;border-top:1px solid var(--rule)}
@@ -433,15 +435,15 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
   font-size:var(--text-support);
   font-variant-numeric:tabular-nums;
 }
-.forecast-table th,.forecast-table td{
+.forecast-table > :is(thead,tbody) > tr > :is(th,td){
   padding:8px 6px;
   border-bottom:1px solid var(--rule);
   text-align:left;
   vertical-align:middle;
 }
-.forecast-table thead th{color:var(--subtle);font-weight:400}
-.forecast-table tbody th,.forecast-table strong{font-weight:var(--weight-emphasis)}
-.forecast-table tbody tr:last-child>*{border-bottom:0}
+.forecast-table > thead th{color:var(--subtle);font-weight:400}
+.forecast-table > tbody > tr > th,.forecast-table strong{font-weight:var(--weight-emphasis)}
+.forecast-table > tbody > tr:last-child > *{border-bottom:0}
 .forecast-table small{display:block;color:var(--subtle)}
 .forecast-days-cell time{white-space:nowrap}
 .forecast-table .forecast-action{text-align:right}
@@ -455,7 +457,7 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
   clip-path:inset(50%);
   white-space:nowrap;
 }
-.forecast-daily{margin-top:10px;padding:10px 12px;background:var(--snow);border:1px solid var(--rule);border-radius:4px}
+.forecast-daily{padding:10px 12px;background:var(--snow);border:1px solid var(--rule);border-radius:4px}
 .forecast-daily h4,.resort-history h3{margin:0 0 5px;font-size:var(--text-heading);font-weight:var(--weight-emphasis)}
 .forecast-daily p,.resort-history p{margin:3px 0 7px}
 .daily-table{width:100%;border-collapse:collapse;font-size:var(--text-support);font-variant-numeric:tabular-nums}
@@ -519,22 +521,23 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
   .controls{column-gap:7px}
   .controls input[type="date"]{min-width:0;max-width:100%}
   .legend label{min-height:44px}
-  .forecast-table,.forecast-table thead,.forecast-table tbody{display:block}
-  .forecast-table tr{
+  .forecast-table,.forecast-table > thead,.forecast-table > tbody{display:block}
+  .forecast-table > thead > tr,.forecast-table > tbody > .forecast-summary{
     display:grid;
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);
     gap:2px 8px;
     padding:7px 0;
     border-bottom:1px solid var(--rule);
   }
-  .forecast-table tbody tr:last-child{border-bottom:0}
-  .forecast-table th,.forecast-table td{padding:0;border:0}
-  .forecast-table thead th:first-child,.forecast-table thead .forecast-action{
+  .forecast-table > :is(thead,tbody) > tr > :is(th,td){padding:0;border:0}
+  .forecast-table > thead th:first-child,.forecast-table > thead .forecast-action{
     position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
   }
-  .forecast-table tbody th{grid-column:1 / span 2;grid-row:1;align-self:center}
-  .forecast-table tbody td{grid-row:2;align-self:start}
+  .forecast-summary > th{grid-column:1 / span 2;grid-row:1;align-self:center}
+  .forecast-summary > td{grid-row:2;align-self:start}
   .forecast-table tbody .forecast-action{grid-column:3;grid-row:1}
+  .forecast-detail:not([hidden]),.forecast-detail > td{display:block}
+  .forecast-detail .daily-table th{overflow-wrap:anywhere}
   .forecast-toggle{padding:0}
   .history-chart{column-gap:5px}
   .history-days{gap:2px}
@@ -606,7 +609,6 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
             </thead>
             <tbody id="forecast" role="rowgroup"></tbody>
           </table>
-          <div id="forecast-daily" class="forecast-daily" hidden></div>
         </details>
         <footer class="snow-footer">
           <details class="snow-section">
@@ -651,7 +653,13 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
       </div>
       </div>
       <div class="content food-panel" id="panel-food" role="tabpanel" aria-labelledby="tab-food" hidden>
-        <section>
+        <nav class="food-jumps" aria-label="Onderdelen Eten &amp; uitgaan">
+          <a href="#food-section-village">In het dorp</a>
+          <a href="#food-section-piste">Op de piste</a>
+          <a href="#food-section-groceries">Supermarkten</a>
+          <a href="#food-section-apres-ski">Après-ski</a>
+        </nav>
+        <section id="food-section-village">
           <h2>Eten in het dorp</h2>
           <div class="food-controls">
             <label for="village-sort">Sorteer</label>
@@ -906,7 +914,7 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
               </ul>
             </details>
           </div>
-          <details class="food-group">
+          <details id="food-section-groceries" class="food-group">
             <summary>(Mini)supermarkten</summary>
             <p class="grocery-period">Openingstijden voor 31 maart t/m 5 april 2027 · Winter- en weekroosters</p>
             <div class="food-controls food-category-controls">
@@ -987,7 +995,7 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
             </ul>
           </details>
         </section>
-        <section>
+        <section id="food-section-piste">
           <h2>Lunch op de piste</h2>
           <details class="food-group">
             <summary>Val Thorens</summary>
@@ -1248,7 +1256,7 @@ header p{color:#e1f1fb;font-size:var(--text-support)}
           </details>
         </section>
         <section>
-          <details class="food-group">
+          <details id="food-section-apres-ski" class="food-group">
             <summary>Après-ski &amp; uitgaan</summary>
             <div class="food-controls food-category-controls">
               <label>Sorteer
@@ -1541,20 +1549,22 @@ function dailyForecast(resort) {
     value?.date === dateOffset(report, i) && Number.isFinite(value.cm) && value.cm >= 0) ? values : null;
 }
 
-function showForecastDetail(resorts) {
-  const target = $('forecast-daily');
-  const index = R.findIndex(resort => resort.slug === forecastDetail);
-  target.hidden = index === -1;
-  R.forEach(resort => $('forecast-toggle-' + resort.slug).setAttribute('aria-expanded', String(forecastDetail === resort.slug)));
-  if (index === -1) { target.innerHTML = ''; return; }
-  const forecast = dailyForecast(resorts[index]);
-  const title = `<h4>${R[index].name} · verwachting per dag</h4>`;
-  if (!forecast) { target.innerHTML = title + '<p>Geen actuele dagverwachting beschikbaar.</p>'; return; }
+function forecastDailyDetails(resort, forecast) {
+  const title = `<h4>${resort.name} · verwachting per dag</h4>`;
+  if (!forecast) return title + '<p>Geen actuele dagverwachting beschikbaar.</p>';
   const rows = forecast.map(({ date, cm, gustKmh }) =>
     `<tr><td>${fmt(date)}</td><td>${cm.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}</td><td>${Number.isFinite(gustKmh) && gustKmh >= 0 ? Math.round(gustKmh) : '—'}</td></tr>`).join('');
-  target.innerHTML = `${title}<p class="small">Open-Meteo · modelverwachting rond de top</p>
+  return `${title}<p class="small">Open-Meteo · modelverwachting rond de top</p>
     <table class="daily-table"><thead><tr><th scope="col">Dag</th><th scope="col">Sneeuw (cm)</th><th scope="col">Windstoten (km/u)</th></tr></thead>
       <tbody>${rows}</tbody></table>`;
+}
+
+function showForecastDetail() {
+  for (const { slug } of R) {
+    const expanded = forecastDetail === slug;
+    $('forecast-toggle-' + slug).setAttribute('aria-expanded', String(expanded));
+    $('forecast-detail-' + slug).hidden = !expanded;
+  }
 }
 
 function showForecast(resorts) {
@@ -1565,21 +1575,24 @@ function showForecast(resorts) {
     const total = forecast ? Math.round(forecast.reduce((sum, day) => sum + day.cm, 0)) + ' cm' : '—';
     const snowDays = forecast ? forecast.filter(day => day.cm >= .5)
       .map(day => `<time datetime="${day.date}">${fmt(day.date)}</time>`).join(', ') || 'Geen sneeuw verwacht' : '';
-    return `<tr role="row">
+    return `<tr role="row" class="forecast-summary">
       <th scope="row" role="rowheader">${resort.name}</th>
       <td role="cell"><strong title="${escapeHtml(snow.title)}">${snow.value}</strong>${snow.caption ? `<small>${snow.caption}</small>` : ''}</td>
       <td role="cell"><strong>${total}</strong></td>
       <td role="cell" class="forecast-days-cell">${snowDays}</td>
-      <td role="cell" class="forecast-action"><button type="button" class="forecast-toggle" id="forecast-toggle-${resort.slug}" aria-controls="forecast-daily" aria-label="Verwachting per dag voor ${resort.name}">Per dag</button></td>
+      <td role="cell" class="forecast-action"><button type="button" class="forecast-toggle" id="forecast-toggle-${resort.slug}" aria-controls="forecast-detail-${resort.slug}" aria-label="Verwachting per dag voor ${resort.name}">Per dag</button></td>
+    </tr>
+    <tr role="row" class="forecast-detail" id="forecast-detail-${resort.slug}" hidden>
+      <td role="cell" colspan="5"><div class="forecast-daily">${forecastDailyDetails(resort, forecast)}</div></td>
     </tr>`;
   }).join('');
   R.forEach(resort => {
     $('forecast-toggle-' + resort.slug).onclick = () => {
       forecastDetail = forecastDetail === resort.slug ? null : resort.slug;
-      showForecastDetail(resorts);
+      showForecastDetail();
     };
   });
-  showForecastDetail(resorts);
+  showForecastDetail();
 }
 
 const routeStatusLabels = new Map([
@@ -1678,7 +1691,7 @@ function renderSnowBar(values, measurement, scale, slot, resortIndex, current, p
   const altitude = altitudeText(measurement,resortIndex,slot);
   const percent = value => value / scale * 100;
   const references = [
-    { value: historical, input: 'hist', colour: 'yellow', label: 'Gem. vandaag' },
+    { value: historical, input: 'hist', colour: 'yellow', label: 'Historisch rond vandaag' },
     { value: targetHistory, input: 'orange', colour: 'orange', label: 'Gem. ' + comparisonDate?.short },
     { value: projection, input: 'red', colour: 'red', label: 'Projectie sneeuwhoogte ' + comparisonDate?.full },
   ].slice(0, comparisonDate ? 3 : 1)
@@ -1817,6 +1830,12 @@ $('panel-food').addEventListener('change', event => {
   if (!group.grocery) syncVillageSort();
 });
 $('panel-food').addEventListener('click', event => {
+  const jump = event.target.closest('.food-jumps a');
+  if (jump) {
+    const target = $(jump.hash.slice(1));
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    return;
+  }
   if (!event.target.matches('[data-food-group-reset]')) return;
   const group = getFoodGroups().find(candidate => candidate.reset === event.target);
   sortFoodGroup(group, 'name');
@@ -1835,6 +1854,11 @@ function selectDashboardTab(selected) {
     $('tab-' + name).tabIndex = active ? 0 : -1;
     $('panel-' + name).hidden = !active;
   }
+}
+const foodDestination = location.hash?.startsWith('#food-section-') ? $(location.hash.slice(1)) : null;
+if (foodDestination) {
+  selectDashboardTab('food');
+  if (foodDestination instanceof HTMLDetailsElement) foodDestination.open = true;
 }
 dashboardTabs.forEach((name, index) => {
   const tab = $('tab-' + name);
