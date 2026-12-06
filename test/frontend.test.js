@@ -21,6 +21,11 @@ test('frontend keeps the overview simple and preserves valid observations throug
     station:'Méribel-Mottaret Centre',elevation:1800});
   const fixture={date:'2026-12-04',persistence:'durable',resorts:Array.from({length:4},()=>({measurements:[null,null],fresh:[null,null]}))};
   fixture.resorts[0]={measurements:[primary(70),primary(140)],fresh:[0,0],pistes:{open:51,total:75,date:'2026-12-04',source:'Sneeuwhoogte.nl',sourceUrl:'https://www.sneeuwhoogte.nl/val-thorens',retained:false}};
+  fixture.resorts[0].forecast = Array.from({length:7}, (_, i) => ({
+    date: `2026-12-${String(4 + i).padStart(2, '0')}`,
+    cm: i === 1 ? 8 : 0,
+    gustKmh: 40,
+  }));
   fixture.resorts[0].archiveHistory=[
     {cm:60,date:'2026-12-03',source:'Météo-France',station:'Val Thorens',elevation:2283},
     {cm:62,date:'2026-12-04',source:'Météo-France',station:'Val Thorens',elevation:2283},
@@ -50,8 +55,16 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.match(meribel,/TOP<\/b> · ca\. 2\.950 m/);
   assert.match(meribel,/26 november/);
   assert.doesNotMatch(node('resorts').innerHTML,/>\?<\/b>/,'Unknown trend has no question mark');
-  assert.match(node('forecast').innerHTML,/Laatste 24 uur/);
-  assert.match(node('forecast').innerHTML,/Komende week/);
+  assert.match(html,/<th scope="col" role="columnheader">Laatste 24 uur<\/th>/);
+  assert.match(html,/<th scope="col" role="columnheader">Komende week<\/th>/);
+  assert.equal((node('forecast').innerHTML.match(/<tr role="row">/g)||[]).length,4);
+  assert.match(node('forecast').innerHTML,/Val Thorens<\/th>[\s\S]*?<strong>8 cm<\/strong>[\s\S]*?class="forecast-days-cell"><time datetime="2026-12-05">5 december<\/time><\/td>/);
+  node('forecast-toggle-val-thorens').onclick();
+  assert.equal(node('forecast-daily').hidden,false);
+  assert.match(node('forecast-daily').innerHTML,/<tr><td>5 december<\/td><td>8<\/td><td>40<\/td><\/tr>/);
+  node('forecast-toggle-val-thorens').onclick();
+  assert.equal(node('forecast-daily').hidden,true);
+  assert.match(meribel,/<div class="pair">[\s\S]*?class="historical-values"[\s\S]*?class="piste-badge"[\s\S]*?class="resort-extra"/);
   assert.doesNotMatch(html,/Geen lawineadvies|onvergelijkbare|Geen bevestigde historische/);
   assert.equal((node('resorts').innerHTML.match(/id="details-[^"]+" hidden/g)||[]).length,4,'All villages initially collapsed');
   fixture.resorts[2].previousMeasurements=[mottaret(15,'2026-12-03'),backup(150,'2026-12-03')];
@@ -154,6 +167,8 @@ test('frontend keeps the overview simple and preserves valid observations throug
   assert.equal(node('scale-dal').textContent,'DAL · 0–150 cm');
   assert.equal(node('scale-top').textContent,'TOP · 0–230 cm');
   assert.deepEqual(barWidths(),widths,'Toggling a marker keeps the scale and fills fixed');
+  assert.doesNotMatch(node('resorts').innerHTML,/class="mark red"/);
+  assert.match(node('resorts').innerHTML,/class="snow-comparison-muted"[\s\S]*?Projectie: <\/span>145<\/span>/,'Toggling a marker keeps the corresponding number visible');
   node('target').value='2026-12-20';
   vm.runInContext('show()',ctx);
   assert.notEqual(node('scale-dal').textContent,'DAL · 0–150 cm');
