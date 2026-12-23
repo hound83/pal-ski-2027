@@ -10,6 +10,7 @@ export const RESORTS = [
 ].map(resort => Object.freeze({
   ...resort,
   primaryUrl: `https://www.les3vallees.com/en/live/weather/${resort.slug}`,
+  descentUrl: `https://www.skipass.com/neige/${resort.slug}.html`,
   backupUrl: BACKUP_BASE + (resort.slug === 'meribel' ? 'm%C3%A9ribel' : resort.slug),
   operationsUrl: `https://bulletinv3.lumiplan.pro/bulletin.php?isSoir=false&lang=fr&station=${resort.slug}`,
   operationsScope: {
@@ -417,15 +418,24 @@ export function parseLumiplan(html, resort, now = new Date(), { evening = false 
   const rows = lumiplanRows(inventory[0]);
   const skiHours = pisteWindow(rows);
   const skiDayEnded = skiHours && now.getTime() >= Date.parse(parisTimestamp(date, skiHours.end));
+  // Lumiplan refreshes the 10h forecast after midnight with today's stamp.
+  // Require both the stamp and local clock to precede the first piste.
+  const beforeOpening = skiHours && date === parisDate(now) && time < skiHours.start &&
+    now.getTime() < Date.parse(parisTimestamp(date, skiHours.start));
+  if (beforeOpening) result.pisteDayPending = true;
   if (skiDayEnded && date === parisDate(now)) result.pisteDayEnded = true;
   if (evening) {
     const forecast = spanTexts(document, 'intro_maj_nuit').some(text => /\bprevisions? d['’]ouvertures?\b/.test(normalized(text)));
-    if (!eveningMarker || !forecast || !skiDayEnded || time < skiHours.end) return result;
+    if (!eveningMarker || !forecast) return result;
+    if (beforeOpening) {
+      if (!spanTexts(document, 'intro_maj_nuit').some(text =>
+        /\bprevisions? d['’]ouvertures? pour 10\s*h\b/.test(normalized(text)))) return result;
+    } else if (!skiDayEnded || time < skiHours.end) return result;
   } else if (skiHours ? time < skiHours.start || time >= skiHours.end : operationPeriod(bulletin, rows) !== 'day') {
     return result;
   }
   const period = evening ? 'plan' : 'day';
-  const operatingDate = period === 'plan' ? nextDate(date) : date;
+  const operatingDate = period === 'plan' && !beforeOpening ? nextDate(date) : date;
   const records = { pistes: new Map(), lifts: new Map() };
   const malformed = new Set();
   for (const { row, type, state } of rows) {
@@ -526,6 +536,36 @@ async function fetchPayload(fetchFn, url, kind) {
   }
 }
 
+const frenchMonths = 'janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre'.split(' ');
+
+// Station bulletin on Skipass. A return to the resort can be possible in only
+// some sectors. "Not guaranteed" is not a confirmed closure.
+export function parseSkipassDescent(html, resort, now = new Date()) {
+  const page = sourceHtml(html);
+  const heading = page.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
+  if (!heading?.includes(`href="/stations/${resort.slug}.html"`)) return null;
+  const stamp = normalized(page.match(/<div class="dateline">([^<]+)<\/div>/i)?.[1]);
+  const parts = /^derniere mise a jour le (\d{1,2}) ([a-z]+) (\d{4}) a (\d{2}:\d{2})$/.exec(stamp);
+  if (!parts) return null;
+  const [, d, month, year, time] = parts;
+  const m = frenchMonths.indexOf(month) + 1;
+  const date = validDate(`${year}-${String(m).padStart(2, '0')}-${d.padStart(2, '0')}`, parisDate(now));
+  const reportedAt = date && parisTimestamp(date, time);
+  if (!reportedAt || Date.parse(reportedAt) > now.getTime()) return null;
+  const blocks = page.split(/<h4>\s*Retour skis aux pieds\s*<\/h4>/i);
+  if (blocks.length !== 2) return null;
+  const row = /^\s*<img\b[^>]*\bsrc="\/c\/i\/meteo\/return-([012])\.png"[^>]*>\s*([^<]+)/i.exec(blocks[1]);
+  if (!row) return null;
+  const text = normalized(row[2]);
+  let status;
+  if (row[1] === '2' && text === "l'ensemble des secteurs de la station est assure") status = 'open';
+  if (row[1] === '1' && text.startsWith('partiel:')) status = 'partial';
+  if (row[1] === '0' && text === "le retour n'est pas assure ou n'existe pas") status = 'unconfirmed';
+  if (!status) return null;
+  return { status, date, reportedAt, source: 'Skipass', sourceUrl: resort.descentUrl,
+    fetchedAt: now.toISOString(), retained: false };
+}
+
 function forecastFrom(payload, now) {
   const daily = payload?.daily;
   if (payload?.daily_units?.snowfall_sum !== 'cm' || !Array.isArray(daily?.time) || !Array.isArray(daily?.snowfall_sum)
@@ -553,6 +593,7 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
     fetchPayload(fetchFn, resort.primaryUrl, 'html'),
     fetchPayload(fetchFn, resort.operationsUrl, 'html'),
     fetchPayload(fetchFn, `https://api.open-meteo.com/v1/forecast?${forecastQuery}`, 'json'),
+    fetchPayload(fetchFn, resort.descentUrl, 'html'),
   ]);
   const official = responses[0].status === 'fulfilled' ? parseOfficial(responses[0].value, resort, now) : emptyResult(resort);
   const operations = responses[1].status === 'fulfilled' ? parseLumiplan(responses[1].value, resort, now) : emptyResult(resort);
@@ -560,11 +601,13 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
   const today = parisDate(now);
   result.measurements = official.measurements.map((measurement, slot) =>
     selectMeasurement(measurement, operations.measurements[slot], today, resort.slug));
+  result.descent = responses[3].status === 'fulfilled' ? parseSkipassDescent(responses[3].value, resort, now) : null;
   // Compact diagnostics distinguish an unavailable source from changed markup.
   // These are API metadata only; the normal dashboard stays uncluttered.
-  result.sourceStatus = Object.fromEntries(['official', 'operations', 'forecast'].map((name, i) => {
+  result.sourceStatus = Object.fromEntries(['official', 'operations', 'forecast', 'descent'].map((name, i) => {
     const response = responses[i];
     if (response.status === 'rejected') return [name, { status: 'unavailable', reason: String(response.reason?.message || 'Fetch failed').slice(0, 120) }];
+    if (name === 'descent') return [name, { status: result.descent ? 'parsed' : 'unrecognized' }];
     if (i !== 1) return [name, { status: 'received' }];
     return [name, { status: operations.pistes || operations.lifts || operations.measurements.some(Boolean) ? 'parsed' : 'unrecognized',
       characters: response.value.length,
@@ -579,14 +622,16 @@ export async function collectResort(resort, { fetchFn = fetch, now = new Date() 
     result.measurements[slot] === official.measurements[slot] ? value : null);
   result.pistes = operations.pistes;
   result.lifts = operations.lifts;
-  if (operations.pisteDayEnded) {
-    result.pisteDayEnded = true;
+  if (operations.pisteDayEnded || operations.pisteDayPending) {
+    if (operations.pisteDayEnded) result.pisteDayEnded = true;
     const eveningUrl = resort.operationsUrl.replace('isSoir=false', 'isSoir=true');
     const evening = await fetchPayload(fetchFn, eveningUrl, 'html').catch(() => null);
     if (evening !== null) {
       const plan = parseLumiplan(evening, resort, now, { evening: true });
-      if (plan.pistes?.date === today) result.pistes = plan.pistes;
-      if (plan.lifts?.date === today) result.lifts = plan.lifts;
+      const expectedDay = operations.pisteDayPending ? today : nextDate(today);
+      if (plan.pistes?.operatingDate === expectedDay) result.pistes = plan.pistes;
+      if (plan.lifts?.operatingDate === expectedDay) result.lifts = plan.lifts;
+      if (result.pistes || result.lifts) result.sourceStatus.operations.status = 'parsed';
     }
   }
   result.snow24h = official.snow24h;

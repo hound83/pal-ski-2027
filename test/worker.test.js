@@ -36,7 +36,8 @@ function currentDatedHtml(text) {
 function runtimeOptions(persistPath, outboundService, withStorage = true) {
   const options = {
     name: 'pal-ski-persistence-test',
-    modules: [...['worker.js', 'sources.js', 'observations.js', 'meteo-france.js', 'connections.js'].map(file => ({
+    modules: [...['worker.js', 'sources.js', 'observations.js', 'meteo-france.js', 'connections.js',
+      'weather.js', 'pool.js', '../public/snow-model.js'].map(file => ({
       type: 'ESModule', path: join(root, 'src', file),
     })), {
       // Wrangler bundles JSON imports. Model the same default export in the

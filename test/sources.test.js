@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { RESORTS, parisDate, parseOfficial, parseBackup, parseLumiplan, collectResort } from '../src/sources.js';
+import { RESORTS, parisDate, parseOfficial, parseBackup, parseLumiplan, parseSkipassDescent, collectResort } from '../src/sources.js';
+import { applyStoredReport, mergeStoredReport } from '../src/observations.js';
 
 const NOW = new Date('2026-12-04T15:00:00Z');
 const fixtures = Object.fromEntries(await Promise.all(RESORTS.flatMap(resort => ['official', 'backup', 'operations'].map(async source => {
@@ -22,10 +23,54 @@ function fetcher(resort, primaryHtml, operationsHtml = operations(resort.slug), 
     if (url === resort.primaryUrl) return new Response(primaryHtml, { status: primaryHtml === null ? 503 : 200 });
     assert.notEqual(url, resort.backupUrl, 'production must not retry the provider that returned HTTP 403');
     if (url === resort.operationsUrl) return new Response(operationsHtml, { status: operationsHtml === null ? 503 : 200 });
+    if (url === resort.descentUrl) return new Response('', { status: 503 });
     assert.match(url, /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?/);
     return Response.json(weather);
   };
 }
+
+const descentBulletin = (resort, icon, text) => `<h1>Enneigement <a href="/stations/${resort.slug}.html">Station</a></h1>
+  <div class="dateline">Dernière mise à jour le 22 décembre 2026 à 14:53</div>
+  <h4>Retour skis aux pieds</h4><img src="/c/i/meteo/return-${icon}.png" /> ${text}<br>`;
+const descentNow = new Date('2026-12-23T01:00:00Z');
+
+test('Skipass distinguishes full, partial and unconfirmed ski returns by station and publication date', () => {
+  for (const [icon, text, status] of [
+    [2, "L'ensemble des secteurs de la station est assuré", 'open'],
+    [1, 'Partiel: seul 1 ou plusieurs secteurs de la station sont assurés', 'partial'],
+    [0, "le retour n'est pas assuré ou n'existe pas", 'unconfirmed'],
+  ]) {
+    const resort = RESORTS[0];
+    const html = descentBulletin(resort, icon, text);
+    const result = parseSkipassDescent(html, resort, descentNow);
+    assert.equal(result.status, status);
+    assert.equal(result.reportedAt, '2026-12-22T13:53:00.000Z');
+    assert.equal(result.date, '2026-12-22');
+    assert.equal(result.sourceUrl, resort.descentUrl);
+    assert.equal(parseSkipassDescent(html, RESORTS[1], descentNow), null);
+    assert.equal(parseSkipassDescent(html, resort, NOW), null);
+    assert.equal(parseSkipassDescent(html + html, resort, descentNow), null);
+    assert.equal(parseSkipassDescent(html.replace('dateline', 'unknown'), resort, descentNow), null);
+    assert.equal(parseSkipassDescent(descentBulletin(resort, (icon + 1) % 3, text), resort, descentNow), null);
+  }
+});
+
+test('Skipass replaces an older fallback and survives an outage without crossing resorts', async () => {
+  const resort = RESORTS[0];
+  const today = parisDate(descentNow);
+  const html = descentBulletin(resort, 2, "L'ensemble des secteurs de la station est assuré");
+  const live = await collectResort(resort, { now: descentNow, fetchFn: async url =>
+    url === resort.descentUrl ? new Response(html) : new Response('', { status: 503 }) });
+  assert.equal(live.sourceStatus.descent.status, 'parsed');
+  const old = mergeStoredReport(null, [parseBackup(backup(), resort, NOW)], today);
+  assert.equal(old.resorts[0].descent.date, '2026-12-04');
+  const saved = mergeStoredReport(old, [live], today);
+  assert.equal(saved.resorts[0].descent.source, 'Skipass');
+  const offline = await collectResort(resort, { now: descentNow, fetchFn: async () => new Response('', { status: 503 }) });
+  assert.equal(offline.sourceStatus.descent.status, 'unavailable');
+  assert.deepEqual(applyStoredReport([offline], saved, today)[0].descent, { ...live.descent, retained: true });
+  assert.equal(mergeStoredReport(null, [{ ...live, slug: RESORTS[1].slug }], today).resorts[1].descent, null);
+});
 
 test('real official fixtures preserve station identity and do not convert last-event snow to 24h totals', () => {
   const expected = [[70, 140], [27, 50], [null, null], [45, 92]];
@@ -189,7 +234,7 @@ test('unavailable sources and malformed forecasts fail independently without inv
   assert.equal((await collectResort(resort, { now: NOW, fetchFn: fetcher(resort, official(), operations(), wrongUnits) })).forecast, null);
 });
 
-test('all three data requests launch in parallel and have abort signals', async () => {
+test('all four data requests launch in parallel and have abort signals', async () => {
   const resort = RESORTS[0];
   const started = [];
   const releases = [];
@@ -198,7 +243,8 @@ test('all three data requests launch in parallel and have abort signals', async 
     started.push(url);
     return new Promise(resolve => releases.push(() => resolve(new Response('', { status: 503 }))));
   } });
-  assert.equal(started.length, 3);
+  assert.equal(started.length, 4);
+  assert.ok(started.includes(resort.descentUrl));
   releases.forEach(release => release());
   assert.deepEqual((await fetching).measurements, [null, null]);
 });
@@ -334,6 +380,31 @@ test('Lumiplan evening markup does not turn live openings or a morning schedule 
   const morning = parseLumiplan(before, RESORTS[0], new Date('2026-12-04T07:00:00Z'));
   assert.equal(morning.pistes, null);
   assert.equal(morning.lifts, null);
+});
+
+test('before opening a confirmed overnight 10h bulletin plans today on a cold start, never tomorrow', async () => {
+  const resort = RESORTS[0];
+  const now = new Date('2026-12-04T02:00:00Z');
+  const night = operations().replace(
+    '<span class="intro_maj">Mis à jour le 04/12/2026 à 14:42</span>',
+    '<div class="maj_soir"><span class="intro_maj">Mis à jour le 04/12/2026 à 02:50</span></div>',
+  ).replaceAll(/(<span class="nom">[^<]*<\/span>)/g, '$1<div class="heure">09:00 - 16:45</div>');
+  const forecast = night.replace('02:50</span>', "02:50</span><span class=\"intro_maj_nuit\">Prévisions d'ouvertures pour 10h</span>");
+  const eveningUrl = resort.operationsUrl.replace('isSoir=false', 'isSoir=true');
+  const load = html => collectResort(resort, { now, fetchFn: url =>
+    url === eveningUrl ? new Response(html) : fetcher(resort, official(), night)(url),
+  });
+  const report = await load(forecast);
+  assert.equal(report.sourceStatus.operations.status, 'parsed');
+  assert.equal(report.pisteDayEnded, undefined);
+  const [stored] = applyStoredReport([report], null, '2026-12-04');
+  assert.equal(stored.pistes.period, 'plan');
+  assert.equal(stored.pistes.operatingDate, '2026-12-04');
+  assert.equal(stored.lifts.operatingDate, '2026-12-04');
+  assert.deepEqual([stored.pistes.open, stored.lifts.open], [59, 23]);
+  assert.equal((await load(night)).pistes, null);
+  assert.equal((await load(forecast.replace('pour 10h', 'pour demain'))).pistes, null);
+  assert.equal(parseLumiplan(forecast, resort, new Date('2026-12-04T08:01:00Z'), { evening: true }).pistes, null);
 });
 
 test('after the final piste hours, use the separate evening forecast despite old open flags and a lift running late', async () => {

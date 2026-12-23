@@ -3,10 +3,12 @@ import { mergeStoredReport, seedStoredReport, applyStoredReport, selectMeasureme
 import { fetchMeteoFrance } from './meteo-france.js';
 import { collectConnections, mergeConnectionDay, connectionReport } from './connections.js';
 import initialObservations from '../data/initial-observations.json';
+import { enrichWeather, saveProjections } from './weather.js';
+import { handlePool, poolStorage, settlePool } from './pool.js';
 
 const STORAGE_KEY = 'last-valid-v1';
 const INITIAL_OBSERVATIONS_KEY = 'initial-observations-2026-12-04';
-const CACHE_VERSION = 'dated-piste-planning-v12';
+const CACHE_VERSION = 'ski-2-weather-v2';
 const REPORT_CACHE_SECONDS = 300;
 const METEO_CACHE_SECONDS = 3600;
 const PRODUCTION_ORIGIN = 'https://pal-ski-2027.hound83.workers.dev';
@@ -21,6 +23,14 @@ export class SnowObservations {
 
   async fetch(request) {
     const path = new URL(request.url).pathname;
+    if (path === '/pool') return poolStorage(request, this.ctx.storage);
+    if (request.method === 'POST' && path === '/archive') {
+      const { resorts, date } = await request.json();
+      if (!Array.isArray(resorts) || !validDate(date, parisDate())) return new Response(null, { status: 400 });
+      await settlePool(this.ctx.storage, resorts, date);
+      await saveProjections(this.ctx.storage, resorts, date);
+      return new Response(null, { status: 204 });
+    }
     if (request.method === 'POST' && path === '/connections') {
       const { date, current } = await request.json();
       if (!validDate(date, parisDate()) || (current && !Array.isArray(current.routes))) {
@@ -132,7 +142,26 @@ export async function buildReport(env, {
   } catch (error) {
     console.warn('Snow observation persistence unavailable:', error.message);
   }
-  return { date, updatedAt: now.toISOString(), persistence, resorts: applyStoredReport(resorts, state, date) };
+  const merged = applyStoredReport(resorts, state, date);
+  let enriched = merged;
+  try {
+    enriched = await enrichWeather(merged, { now, fetchFn, sourceCache, sourceCacheOrigin, waitUntil }) ?? merged;
+  } catch (error) {
+    console.warn('Forecast unavailable:', error.message);
+  }
+  if (persistence === 'durable') {
+    const archive = async () => {
+      const id = env.SNOW_OBSERVATIONS.idFromName('pal-ski-2027');
+      const result = await env.SNOW_OBSERVATIONS.get(id).fetch('https://observations.internal/archive', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resorts: enriched, date }),
+      });
+      if (!result.ok) throw new Error('Rejected daily forecast');
+    };
+    const saving = archive().catch(error => console.warn('Projection archive unavailable:', error.message));
+    if (waitUntil) waitUntil(saving); else await saving;
+  }
+  return { date, updatedAt: now.toISOString(), persistence, resorts: enriched };
 }
 
 async function connectionPlans({ now, fetchFn, sourceCache, origin }) {
@@ -174,6 +203,7 @@ export async function buildConnections(env, {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/pool') return handlePool(request, env);
     if (!['/api/report', '/api/connections'].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     if (url.pathname === '/api/connections') {

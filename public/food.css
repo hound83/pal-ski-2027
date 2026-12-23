@@ -1,0 +1,22 @@
+#p27-food .venue-heading { margin-bottom: 11px }
+#p27-food .vtop > div { min-width: 0 }
+#p27-food .venue h3 { margin-bottom: 4px }
+#p27-food a { color: var(--aqua); text-underline-offset: .15em }
+#p27-food .venue a { overflow-wrap: anywhere }
+#p27-food .venue a[href^="tel:"] { padding-block: 9px }
+#p27-food :is(.heart, #p27-favourite) svg { flex: none }
+#p27-food .foodsearch:focus-within { outline: 2px solid var(--aqua); outline-offset: 2px }
+#p27-food .foodsearch input:focus { outline: none }
+#p27-food .foodnav button { min-height: 44px }
+#p27-food .vgroup > summary > span { flex: none }
+#p27-food .vgroup[open] > summary { color: var(--aqua) }
+#p27-food .vgroup[open] + .vgroup { margin-top: 4px }
+#p27-food .nada { text-wrap: balance }
+@container (max-width: 390px) {
+  #p27-food .foodsearch { gap: 5px; padding-left: 8px }
+  #p27-food .groupctrl :is(select,button), #p27-food #p27-favourite { padding-inline: 8px }
+}
+@container (max-width: 345px) {
+  #p27-food .groupctrl > label { flex-basis: 100% }
+  #p27-food .foodsearch svg { display: none }
+}

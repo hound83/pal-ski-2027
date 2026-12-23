@@ -72,7 +72,8 @@ function validCounts(value, today, unit, slug) {
   if (value.period === 'day') return value.operatingDate === value.date;
   if (value.period !== 'plan' || value.source !== 'Lumiplan') return false;
   const followingDay = new Date(Date.parse(value.date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
-  return value.operatingDate === followingDay;
+  return value.operatingDate === followingDay ||
+    (value.operatingDate === value.date && new URL(value.sourceUrl).searchParams.get('isSoir') === 'true');
 }
 
 function validSnowfall(value, today, slug) {
@@ -82,7 +83,15 @@ function validSnowfall(value, today, slug) {
 
 const validPistes = (value, today, slug) => validCounts(value, today, 'pistes', slug);
 const validLifts = (value, today, slug) => validCounts(value, today, 'liften', slug);
-const validDescent = (value, today) => provenance(value) && validDate(value.date, today) && ['open', 'closed'].includes(value.status);
+function validDescent(value, today, slug) {
+  if (!validDate(value?.date, today)) return false;
+  if (value.source !== 'Skipass') return provenance(value) && ['open', 'closed'].includes(value.status);
+  const published = Date.parse(value.reportedAt);
+  return value.sourceUrl === `https://www.skipass.com/neige/${slug}.html`
+    && ['open', 'partial', 'unconfirmed'].includes(value.status)
+    && Number.isFinite(published) && published <= Date.parse(value.fetchedAt)
+    && observationDay.format(new Date(published)) === value.date;
+}
 
 function dailyHistory(previous, current, today, slug, preserveExisting) {
   const firstDay = firstHistoryDay(today);

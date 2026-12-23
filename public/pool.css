@@ -1,0 +1,34 @@
+#p27-pool {container-type:inline-size}
+#p27-pool .poolgrid {min-width:0}
+#p27-pool #p27-form {min-width:0}
+#p27-pool #p27-form :is(label,input) {min-width:0}
+#p27-pool #p27-form button:last-child {grid-column:1/-1;justify-self:end}
+#p27-pool #p27-form input {padding-inline:8px}
+#p27-pool :is(.pool-error,.pool-actions button:last-child) {color:var(--red)}
+#p27-pool .pool-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 4rem 4rem 9rem;
+  align-items:center;
+  column-gap:10px;
+  padding-block:6px;
+  border-bottom:1px solid var(--line);
+  font-variant-numeric:tabular-nums;
+  text-align:right;
+}
+#p27-pool .pool-row>:first-child {text-align:left;overflow-wrap:anywhere}
+#p27-pool .pool-row small {display:block;color:var(--aqua);font:inherit}
+#p27-pool .pool-actions {display:flex;justify-content:end;gap:6px}
+#p27-pool .pool-actions button {min-width:44px}
+#p27-pool .pool-forecast {color:var(--aqua)}
+#p27-pool .pool-actual {font-weight:600}
+#p27-pool .pool-winner {background:var(--tint)}
+#p27-pool .scored .pool-row {grid-template-columns:minmax(0,1fr) 4rem 4rem 5.5rem}
+@container (max-width:640px) {
+  #p27-pool .pool-row {grid-template-columns:minmax(0,1fr) 3rem 3rem}
+  #p27-pool .pool-actions {grid-column:1/-1;gap:8px;margin-top:4px}
+  #p27-pool .scored .pool-row {
+    grid-template-columns:minmax(0,1fr) minmax(2rem,auto) minmax(2rem,auto) 4rem;
+    column-gap:6px;
+  }
+  #p27-pool #p27-form button:last-child {justify-self:stretch}
+}
