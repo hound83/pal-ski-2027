@@ -65,7 +65,13 @@
         </details>
       </section>
       <section id="p27-day" aria-label="Mijn skidag" hidden>
-        <div class="flex between dayhead"><h2>Mijn skidag</h2><select aria-label="Skigebied" id="p27-place"></select></div>
+        <div class="flex between dayhead"><h2>Mijn skidag</h2><span class="quiet" id="p27-week-range"></span></div>
+        <div class="villageChoices" role="group" aria-label="Kies een dorp" id="p27-place">
+          <button type="button" data-place="0" aria-pressed="true">Val Thorens</button>
+          <button type="button" data-place="1" aria-pressed="false">Les Menuires</button>
+          <button type="button" data-place="2" aria-pressed="false">Méribel</button>
+          <button type="button" data-place="3" aria-pressed="false">Courchevel</button>
+        </div>
         <div id="p27-weather"></div>
         <div class="flex between sectionhead"><h2>Dalverbindingen</h2><span class="quiet">Franse tijd</span></div>
         <div id="p27-lines"></div>
@@ -82,7 +88,8 @@
         <div id="p27-venues" aria-live="polite"></div>
       </section>
       <details class="fold about"><summary>Over dit overzicht</summary>
-        <p>Alle tijden zijn Frans. De balken gebruiken voor alle dorpen dezelfde schaal per hoogte, met 5 cm extra ruimte. De verandering naast de meting vergelijkt hetzelfde meetpunt met gisteren. Een streepje naast het getal betekent dat de stand gelijk is.</p>
+        <p>Alle tijden zijn Frans. De balken gebruiken voor alle dorpen dezelfde schaal per hoogte, met 5 cm extra ruimte. Naast de meting staat alleen een verschil als de sneeuwhoogte op hetzelfde meetpunt sinds gisteren is veranderd.</p>
+        <p>Tik op het pistetotaal om de verdeling per kleur te zien. Tik nogmaals om terug te gaan naar het totaal.</p>
         <p>Geel toont het historisch gemiddelde rond vandaag, oranje het gemiddelde rond de gekozen datum en rood de sneeuwprojectie. De grafiek toont 14 dagen. Een ontbrekende meting blijft leeg.</p>
         <p>In Méribel staat de dalhoogte van de kaart op 1.750 m. De meting en de berekening gebruiken Mottaret op 1.800 m. Het weer is een modelverwachting op de aangegeven hoogte.</p>
         <p>Meetpunten en verbindingen · <a href="https://www.les3vallees.com/en/live/weather/val-thorens">Les 3 Vallées</a> en <a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique">Météo-France</a>. Pistes en liften · Lumiplan. Weer · <a href="https://open-meteo.com/">Open-Meteo</a>. Dalafdalingen per gebied · <a href="https://www.skipass.com/neige/val-thorens.html">Skipass</a> en <a href="https://www.sneeuwhoogte.nl/">Sneeuwhoogte.nl</a>.</p>

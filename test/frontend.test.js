@@ -84,3 +84,23 @@ test('real production page includes all tools, live modules, no preview-only dat
   assert.match(html,/id="p27-resorts"[\s\S]*id="p27-date"/);
   assert.doesNotMatch(html,/checked id="p27-o"/);
 });
+
+test('Skidag has four direct choices in the same order as the resort cards', async()=>{
+  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+  const panel=html.match(/<section id="p27-day"[\s\S]*?<\/section>/)[0];
+  const choices=[...panel.matchAll(/<button[^>]+data-place="(\d)"[^>]+aria-pressed="(true|false)"[^>]*>([^<]+)<\/button>/g)];
+  assert.deepEqual(choices.map(m=>[Number(m[1]),m[2],m[3]]),
+    toAreas(snapshot(),today).map((a,i)=>[i,String(i===0),a.name]));
+  assert.doesNotMatch(panel,/<select/);
+});
+
+test('a missing colour leaves the full piste total available without a partial breakdown',()=>{
+  const item={date:today,open:79,total:84,byColour:{
+    green:{open:12,total:12},blue:{open:35,total:35},red:{open:25,total:29},black:{open:7,total:8}
+  }};
+  const view=()=>toAreas(snapshot({pistes:item}),today)[0];
+  assert.deepEqual(view().dots,[[12,12],[35,35],[25,29],[7,8]]);
+  delete item.byColour.black;
+  assert.deepEqual(view().dots,[]);
+  assert.deepEqual(view().ops.counts,[79,84]);
+});

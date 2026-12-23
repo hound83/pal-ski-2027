@@ -34,17 +34,49 @@ const townOptions=sel=>areas.map((a,i)=>`<option value="${i}" ${i===sel?'selecte
 const include=()=>[state.h,state.o,state.r]
 const values=p=>[p.history,p.reference,p.estimate]
 const setPress=(el,on)=>el.setAttribute('aria-pressed',String(on))
-function areaView(a,i,pair,max){
-  const opened=state.open.includes(i)
+// The choice of piste view is local to each card and independent of its details.
+const pisteColours=new Set()
+const colourNames=['Groen','Blauw','Rood','Zwart']
+function pisteButton(a,i){
   const {status,tone,counts}=a.ops
   const total=counts?counts.join('/'):'—'
   const badgeLabel=status==='Laatst bekend'?when(a.ops.date):status
   const color=['light-dark(#35995c,#8bd18a)','light-dark(#3672d2,#85afff)','light-dark(#db4c5a,#fc868a)','light-dark(#142232,#0b1720)']
-  const names=['Groen','Blauw','Rood','Zwart']
   const dots=a.dots.map((pair,j)=>{
     const digits=String(Math.max(...areas.map(x=>x.dots[j]?.[1]??0))).length
-    return `<span aria-label="${names[j]} ${pair[0]} van ${pair[1]}"><i class="dot" style="--d:${color[j]}"></i><span style="min-width:${2*digits+.6}ch">${pair.join('/')}</span></span>`
+    return `<span><i class="dot" style="--d:${color[j]}"></i><span style="min-width:${2*digits+.6}ch">${pair.join('/')}</span></span>`
   }).join('')
+  const ready=a.dots.length===4
+  if(!ready)pisteColours.delete(i)
+  const summary=status==='Vandaag open'
+    ? `<strong>${total}</strong> pistes open`
+    : `<span>${badgeLabel}</span><strong>${total} pistes</strong>`
+  return `<button type="button" id="p27-pistes-${i}" class="pisteSwitch ${tone}" data-pistes="${i}"
+      aria-pressed="${pisteColours.has(i)}" aria-label="${pisteLabel(a,i)}" ${ready?'':'disabled'}>
+    <span class="pisteTotal"><i class="dot"></i><span class="${status==='Vandaag open'?'':'twoLines'}">${summary}</span></span>
+    ${ready?`<span class="pColors">${dots}</span>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12l-3-3M14 11H2l3 3"/></svg>`:''}
+  </button>`
+}
+function pisteLabel(a,i){
+  const {status,counts,date}=a.ops
+  if(!counts)return a.name+', aantal pistes onbekend'
+  const whenOpen=status==='Laatst bekend'?status+' '+when(date):status
+  const label=`${a.name}, ${whenOpen}, ${counts.join(' van ')} pistes`
+  if(a.dots.length!==4)return label
+  if(!pisteColours.has(i))return label+', toon verdeling per kleur'
+  return label+', '+a.dots.map((p,j)=>colourNames[j]+' '+p.join(' van ')).join(', ')+', toon totaal'
+}
+function togglePistes(button){
+  const i=Number(button.dataset.pistes)
+  if(button.disabled)return
+  if(pisteColours.has(i))pisteColours.delete(i)
+  else pisteColours.add(i)
+  setPress(button,pisteColours.has(i))
+  button.setAttribute('aria-label',pisteLabel(areas[i],i))
+}
+function areaView(a,i,pair,max){
+  const opened=state.open.includes(i)
   const labels=['Historisch rond vandaag','Historisch rond '+fmt(state.n),'Projectie sneeuwhoogte '+fmt(state.n)]
   const checks=include()
   const measures=pair.map((p,j)=>{
@@ -60,13 +92,14 @@ function areaView(a,i,pair,max){
       return `<i class="${marks[e.k]}" style="left:${e.pos}%;${part}"></i>`
     }).join('')
     return `<div class="side"><div class="alt"><b>${j?'Top · '+summit:'Dal'}</b>${length(height)}</div>
-      <div class="big"><strong>${num(p.current)}</strong> cm ${change===null?'':`<span class="delta" aria-label="${change===0?'Gelijk aan gisteren':plus(change)+' cm sinds gisteren'}">${change===0?'—':plus(change)}</span>`}</div>
+      <div class="big"><strong>${num(p.current)}</strong> cm ${change?`<span class="delta" aria-label="${plus(change)} cm sinds gisteren">${plus(change)}</span>`:''}</div>
       <div class="rail" aria-hidden="true" style="--tone:var(--${j?'top':'dal'})"><span style="width:${100*p.current/max[j]}%"></span>${markers}</div></div>`
   }).join('')
   return `<article class="panel area ${opened?'expanded':''}" style="--town:${tones[i]}" data-area="${i}">
-    <button type="button" class="areaBtn cursor-interaction" aria-expanded="${opened}" aria-label="${a.name}, ${status.toLowerCase()} ${total} pistes" data-expand="${i}">
-     <span class="labelTown">${a.name}</span><span class="badge ${tone}"><span class="badgeTop"><span>${badgeLabel}</span><strong>${total} pistes</strong></span>${dots?`<span class="pColors">${dots}</span>`:''}</span>
-    </button>
+    <div class="areaHeader">
+      <button type="button" class="areaBtn" aria-expanded="${opened}" data-expand="${i}"><span class="labelTown">${a.name}</span></button>
+      ${pisteButton(a,i)}
+    </div>
     <div class="depths">${measures}</div>
     ${labels.map((label,j)=>checks[j]?`<div class="compare"><b class="${marks[j]}" aria-label="Dal ${num(values(pair[0])[j])} cm">${num(values(pair[0])[j])}</b><span>${label}</span><b class="${marks[j]}" aria-label="Top ${num(values(pair[1])[j])} cm">${num(values(pair[1])[j])}</b></div>`:'').join('')}
     ${a.measurements.some(m=>m&&(m.retained||m.date!==today))?`<div class="note">Laatst bekend · ${a.measurements.map((m,j)=>m&&(m.retained||m.date!==today)?(j?'top ':'dal ')+when(m.date):null).filter(Boolean).join(' · ')}</div>`:''}
@@ -189,7 +222,8 @@ function fresh(){
 function wide(){return base.clientWidth>=860}
 function weather(){
   const a=areas[state.place],n=state.wxday
-  get('place').innerHTML=townOptions(state.place)
+  all('[data-place]',get('place')).forEach(b=>setPress(b,+b.dataset.place===state.place))
+  get('week-range').textContent=when(today)+' – '+when(iso(6))
   const buttons=a.forecasts.map((snow,j)=>`<button type="button" aria-label="${fmt(j)}, ${cm(snow)} op de top" data-wday="${j}" aria-pressed="${j===n}"><span>${weekDay(j)} ${day(j).getUTCDate()}</span><b class="${snow>0?'snow':''}">${num(snow,1)}<small> cm</small></b></button>`).join('')
   const detail=a.wx.map((series,j)=>{
     const w=series?.[n]
@@ -202,7 +236,7 @@ function weather(){
         <dt>Sneeuwgrens</dt><dd>${w.snow>0?w.line?w.line.map(x=>num(x)).join('–')+' m':'Onbekend':'Geen sneeuwval'}</dd>
       </dl>`:'<p class="quiet">Weer op deze hoogte nog niet beschikbaar.</p>'}</div>`
   }).join('')
-  get('weather').innerHTML=`<div class="flex between" style="margin-bottom:10px"><strong>Verse sneeuw op de top (cm)</strong><span class="quiet">${when(today)} – ${when(iso(6))}</span></div>
+  get('weather').innerHTML=`<strong>Verse sneeuw op de top (cm)</strong>
     <div class="week">${buttons}</div><div class="weather-grid">${detail}</div>
     <div class="routeLine"><span class="tiny">${fmt(n)} · Open-Meteo · sneeuwgrens tijdens sneeuwval</span>${iso(n)<=seasonEnd?`<button type="button" data-ondate="${n}">Sneeuwhoogte ${fmt(n)} →</button>`:''}</div>`
 }
@@ -363,12 +397,19 @@ function tick(){
   if(rollover()||Date.now()-lastRequest>=300000)loadReport()
   if(state.page==='day'||get('back').open)loadRoutes()
 }
+base.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return
+  const b=e.target.closest('[data-pistes][aria-pressed="true"]')
+  if(b)togglePistes(b)
+})
 base.addEventListener('click',e=>{
   const b=e.target.closest('button')??e.target.closest('[data-area]')?.querySelector('[data-expand]')
   if(!b||b.closest('#p27-food,#p27-pool'))return
   const a=b.dataset
   let navigate=false
+  if(a.pistes!=null){togglePistes(b);return}
   if(a.page){navigate=a.page!==state.page;visit(a.page)}
+  else if(a.place!=null){state.place=+a.place;weather()}
   else if(a.expand!=null){
     const i=+a.expand
     state.open=state.open.includes(i)?state.open.filter(x=>x!==i):[...state.open,i]
@@ -411,7 +452,6 @@ base.addEventListener('change',e=>{
   }
   else if(['p27-h','p27-o','p27-r'].includes(el.id)){state[el.id.slice(-1)]=el.checked;refreshSnow()}
   else if(el===get('for')){state.calc=+el.value;calculations();get('for').focus({preventScroll:true})}
-  else if(el===get('place')){state.place=+el.value;weather()}
   else return
   syncUrl()
 })
